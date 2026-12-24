@@ -39,14 +39,18 @@ Muebles nuevos, colores o materiales se cambian en `fuente/casa.mjs` (plano y te
 
 `npm run generar -- --borrador` hace lo mismo con luz rápida, para probar.
 
+## Versión publicada
+
+Cada vez que se sube un cambio a `main`, `.github/workflows/publicar.yml` publica `web/` en GitHub Pages. Esa versión es de solo lectura: se pasea, se cambia de versión, tema, suelo y luz para mirar, y al recargar vuelve a empezar. No incluye el editor ni guarda nada. Se ve lo último que se haya guardado y subido desde el ordenador.
+
 ## Qué hay
 
 | Carpeta | Contenido |
 |---|---|
 | `web/` | La página: visor, texturas y datos ya calculados |
 | `fuente/` | El código que genera la casa y calcula la luz |
-| `docs/` | Planos, dossier de materiales y fotos de referencia |
+| `docs/` | Planos, dossier de materiales y fotos de referencia. Solo en el ordenador, no se sube |
 
 Las medidas salen de los planos comerciales. Antes de encargar muebles a medida, comprobadlas en obra.
 
-En `copias/` hay una copia de la web y el código tal como se entregaron, por si algo se estropea.
+En `copias/` (tampoco se sube) hay una copia de la web y el código tal como se entregaron, por si algo se estropea.
