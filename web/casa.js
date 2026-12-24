@@ -171,10 +171,12 @@ function dibujaPlano(){const w=pl.clientWidth,dp=Math.min(3,devicePixelRatio),x0
   if(!st.maqueta){px.save();px.translate(X(yo.x),Z(yo.z));px.rotate(-yo.yaw);px.fillStyle='rgba(122,53,64,.28)';px.beginPath();px.moveTo(0,0);px.arc(0,0,20,-Math.PI/2-.5,-Math.PI/2+.5);px.fill();px.fillStyle='#7a3540';px.beginPath();px.arc(0,0,4.5,0,7);px.fill();px.restore()}}
 pl.addEventListener('click',e=>{const r=pl.getBoundingClientRect(),x=(e.clientX-r.left-plx)/pk,z=(e.clientY-r.top-plz)/pk;let k=dondeEstoy(x,z);if(!k){let b=.7;for(const q in D.rooms){for(const p of D.rooms[q].poly){const d=Math.hypot(p[0]-x,p[1]-z);if(d<b){b=d;k=q}}}}if(k){quitaPista();ve(k)}});
 $('mas').onclick=()=>maqueta(!st.maqueta);
+// en el movil las opciones de abajo se pueden esconder para ver mas casa
+$('pliega').onclick=()=>{const c=$('app').classList.toggle('plegada'),b=$('pliega');b.setAttribute('aria-expanded',!c);b.setAttribute('aria-label',c?'Mostrar las opciones':'Ocultar las opciones');if(D&&listo){tam();dibuja()}};
 $('sala').addEventListener('change',e=>{if(e.target.value){quitaPista();ve(e.target.value);gl.focus({preventScroll:true})}});
 // ---------- opciones
 $('suelo').innerHTML=SUELOS.map(([k,n])=>`<button data-v="${k}"><b style="background-image:url(tex/suelo_${k}.jpg)"></b>${n}</button>`).join('');
-const guarda=()=>{if(local)try{localStorage.setItem('casa-e',JSON.stringify({suelo:st.suelo,luz:st.luz,tele:st.tele,usa:st.usa}))}catch{}};
+const guarda=()=>{if(local)try{localStorage.setItem('casa-e',JSON.stringify({suelo:st.suelo,luz:st.luz,tele:st.tele,usa:st.usa,ini:V.inicio}))}catch{}};
 const marca=()=>{for(const g of['suelo','luz','tele'])for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.v===st[g])};
 async function ponSuelo(){const t=tex('suelo_'+st.suelo);await t.listo;for(const m of mallas)if(m.material.userData.d?.floor)m.material.map=t;for(const k in sondas)sondas[k].mal=true;pinta()}
 function ponTele(){for(const m of mallas)if(m.id_==='piedra'){const M=m.material,p=st.tele==='piedra',a=D.M.azul,d=D.M.piedra;const h=!!M.map;M.map=p?tex('piedra'):null;M.normalMap=tex(p?'piedra_n':'yeso_n',false);M.normalScale.setScalar(p?d.ns:a.ns);M.color.set(p?'#ffffff':a.col);if(h!==p)M.needsUpdate=true}pinta()}
@@ -183,8 +185,8 @@ for(const g of['suelo','luz','tele'])$(g).addEventListener('click',async e=>{con
 const relato=s=>D.relatos[base(s)],leidos=new Set();
 function busca(h){const L=relato(h.object.room)?.cosas;if(!L)return null;const o=h.object.rg.find(([,a,n])=>h.face.a>=a&&h.face.a<a+n);if(o){const c=L.find(c=>c.n===D.objetos[o[0]].n);if(c)return c;if(dist[o[0]])return null}const p=h.point,e=.04;return L.filter(({c})=>p.x>c[0]-e&&p.y>c[1]-e&&p.z>c[2]-e&&p.x<c[3]+e&&p.y<c[4]+e&&p.z<c[5]+e).sort((a,b)=>vol(a.c)-vol(b.c))[0]}
 const vol=c=>(c[3]-c[0]+.05)*(c[4]-c[1]+.05)*(c[5]-c[2]+.05);let cT;
-function cuenta(t,x,extra){const q=$('cuento');q.replaceChildren();const b=document.createElement('b'),p=document.createElement('p');b.textContent=t;p.textContent=x;q.append(b,p);if(extra){const i=document.createElement('i');i.textContent=extra;q.append(i)}q.hidden=false;quitaPista();$('joy').style.bottom=q.offsetHeight+14+'px';clearTimeout(cT);cT=setTimeout(cierraCuento,20000)}
-function cierraCuento(){$('cuento').hidden=true;$('joy').style.bottom='';clearTimeout(cT)}$('cuento').onclick=cierraCuento;
+function cuenta(t,x,extra){const q=$('cuento');q.replaceChildren();const b=document.createElement('b'),p=document.createElement('p');b.textContent=t;p.textContent=x;q.append(b,p);if(extra){const i=document.createElement('i');i.textContent=extra;q.append(i)}q.hidden=false;quitaPista();$('joy').style.bottom=q.offsetHeight+14+'px';$('pliega').style.bottom=q.offsetHeight+'px';clearTimeout(cT);cT=setTimeout(cierraCuento,20000)}
+function cierraCuento(){$('cuento').hidden=true;$('joy').style.bottom=$('pliega').style.bottom='';clearTimeout(cT)}$('cuento').onclick=cierraCuento;
 function alEntrar(){const k=base(sala),r=relato(sala);cierraCuento();if(leidos.has(k)||!listo)return;const p=D.objetos.some(o=>o.puerta&&o.sala===sala);if(!r){if(p){leidos.add(k);pista('Toca las puertas del armario para abrirlas.')}return}leidos.add(k);cuenta(r.titulo,r.intro,p?'Toca las puertas del armario para abrirlas.':leidos.size<3?'Toca los objetos: algunos guardan su propia historia.':'')}
 // ---------- elegir version de la sala y tema de la casa
 const op=(v,n,d)=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(d)o.disabled=true;return o};
@@ -212,7 +214,7 @@ $('tema').addEventListener('change',async e=>{const q=e.target.value;const w=[..
   else if(w)cambia(Object.fromEntries(D.salas.map(s=>[s,w.usa?w.usa[s]:D.geo[cl(s,w.id)]?w.id:'estandar'])),'Preparando «'+w.n+'»…')});
 // ---------- bucle
 let W=0,H=0;function tam(){W=gl.parentElement.clientWidth;H=gl.parentElement.clientHeight;rd.setPixelRatio(Math.min(devicePixelRatio,movil?1.75:2));rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=st.maqueta?38:(W/H<.8?74:62);cam.updateProjectionMatrix();if(D)dibujaPlano();pinta()}
-const ro=new ResizeObserver(tam);ro.observe($('ver'));
+const ro=new ResizeObserver(()=>{if(gl.parentElement.clientWidth!==W||gl.parentElement.clientHeight!==H)tam()});ro.observe($('ver'));
 let ant=0;function paso(t){const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;if(!D||!listo)return;
   if(!st.maqueta){const K=k=>tecl.has(k)?1:0;let f=K('w')+K('arrowup')-K('s')-K('arrowdown')-jo.y,l=K('d')-K('a')+jo.x;const g=K('arrowleft')+K('q')-K('arrowright')-K('e');if(g){yo.yaw+=g*1.7*dt;pinta()}
     const v=K('shift')?2.6:1.55;let tx=(-Math.sin(yo.yaw)*f+Math.cos(yo.yaw)*l)*v,tz=(-Math.cos(yo.yaw)*f-Math.sin(yo.yaw)*l)*v;
@@ -228,7 +230,7 @@ window.casa={yo,st,orb,ve,dibuja,maqueta,rd,cam,luz,fijaSala,ponSuelo,ponTele,ca
 try{marca();const J=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(u);return r.json()});let api;[D,LDT,V,api]=await Promise.all([J('data/casa.json'),J('data/luz.json'),J('data/versiones.json').catch(()=>({versiones:{},dist:{},temas:[]})),J('api/hola').catch(()=>null)]);local=!!api?.ok;conPin=!!api?.pin;V0=structuredClone(V);
   // solo se edita con el servidor de fuente/ delante; publicada en internet, la casa es de solo lectura y no guarda nada
   if(local)try{Object.assign(st,JSON.parse(localStorage.getItem('casa-e')||'{}'),{maqueta:false,edita:false})}catch{}marca();
-  D.solids0=D.solids.map(v=>v.slice());st.usa={...Object.fromEntries(D.salas.map(s=>[s,D.geo[cl(s,V.inicio)]?V.inicio:'estandar'])),...st.usa};for(const s of D.salas)st.usa[s]=ver(s).id;
+  D.solids0=D.solids.map(v=>v.slice());if(st.ini!==V.inicio)st.usa=null;st.usa={...Object.fromEntries(D.salas.map(s=>[s,D.geo[cl(s,V.inicio)]?V.inicio:'estandar'])),...st.usa};for(const s of D.salas)st.usa[s]=ver(s).id;
   $('sala').innerHTML='<option value="" hidden>Maqueta</option>'+['hall','salon','cocina','principal','banoP','dormC','dormA','estudio','bano2','pasillo','terraza'].map(k=>`<option value="${k}">${D.rooms[k]?.n||NOM[k]}</option>`).join('');
   decorado();ED=!local?{guardando:false,para(){},pendientes(){},ocupado:()=>false}:(await import('./editor.js')).iniciaEditor({T,D,$,st,cam,gl,sc,mallas,espejos,geos,LZ,LD,get LDT(){return LDT},get V(){return V},V0,local,clave,usaTemas,guardaV,faltaLuz,HE,ponLuz,coloca,contorno,pinta,pista,maqueta,orb,fijaSala,hazRejilla,dentroDe,donde:()=>sala,get dist(){return dist},movil});
   if(local)$('mueve').onclick=async()=>{if(await pidePin())ED.entra()};else $('mueve').style.setProperty('visibility','hidden');

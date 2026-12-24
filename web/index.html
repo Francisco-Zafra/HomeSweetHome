@@ -39,11 +39,13 @@ dialog div{display:flex;justify-content:flex-end;gap:18px;margin-top:18px}dialog
 #suelo button{font-size:14px}
 #tema{width:100%;text-overflow:ellipsis}
 @media(max-width:760px){#barra{grid-template-columns:minmax(0,1fr) auto auto}#barra>div{padding:7px 9px 8px}#barra>div:first-child{padding-inline:12px}#tema{max-width:none;height:41px}#barra>div:nth-child(n+2) .op{gap:9px}#barra>div:first-child{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line)}#suelo{justify-content:space-between}#suelo button{flex:1}#suelo button b{width:100%}.op{gap:12px}#barra>div:nth-child(n+2) .op{min-height:38px}}
+#pliega{display:none;position:absolute;right:0;bottom:0;width:52px;height:44px;background:var(--paper);color:var(--acc);align-items:center;justify-content:center}
+@media(max-width:760px),(max-height:500px){#pliega{display:flex}.plegada #barra{display:none}.plegada #pliega{height:calc(44px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}.plegada #pliega svg{transform:rotate(180deg)}}
 #plano{position:absolute;right:0;top:0;width:min(46vw,330px);background:var(--paper);display:block;cursor:pointer;touch-action:none}
 #mas,#mueve{position:absolute;right:0;background:var(--paper);height:44px;padding:0 14px;font-size:14px;font-weight:600;color:var(--acc)}
 #mueve{border-top:1px solid var(--line)}
 #edita{display:none;background:var(--paper);padding:10px 14px calc(12px + env(safe-area-inset-bottom));gap:8px 18px;flex-wrap:wrap;align-items:center;min-height:96px}
-.edita #edita{display:flex}.edita #barra,.edita #mas,.edita #mueve,.edita #version{display:none}
+.edita #edita{display:flex}.edita #barra,.edita #mas,.edita #mueve,.edita #version,.edita #pliega{display:none}
 #edita p{margin:0;flex:1 1 260px;font-size:14px;color:var(--soft)}#edita p b{display:block;font-size:16px;color:var(--ink);font-weight:600}
 #edita button{height:44px;padding:0 2px;border-bottom:2px solid var(--line);white-space:nowrap}#edita button:disabled{opacity:.35;cursor:default}
 #edita #ok{background:var(--acc);color:#fff;border:0;padding:0 16px;font-weight:600}
@@ -59,6 +61,7 @@ dialog div{display:flex;justify-content:flex-end;gap:18px;margin-top:18px}dialog
 <select id="sala" aria-label="Ir a una habitación"></select><select id="version" aria-label="Versión de esta habitación"></select>
 <canvas id="plano" aria-label="Plano: toca una habitación para ir"></canvas><button id="mas">Ver maqueta</button><button id="mueve">Mover muebles</button>
 <div id="joy" aria-hidden="true"><i></i></div><div id="pista" role="status"></div><div id="cuento" role="status" hidden></div>
+<button id="pliega" aria-controls="barra" aria-expanded="true" aria-label="Ocultar las opciones"><svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M2 2l8 8 8-8"/></svg></button>
 <div id="carga"><h1>Nuestra casa</h1><p id="ct">Cargando la casa…</p><div><i id="cb"></i></div></div></main>
 <nav id="barra">
 <div><span>Suelo · Parador Studioline 1285 × 194 mm</span><div class="op" id="suelo"></div></div>
