@@ -1,0 +1,52 @@
+# Home Sweet Home
+
+Una vivienda en 3D, amueblada y a escala.
+
+## Abrirla
+
+Doble clic en `Abrir casa.bat`. Se abre en el navegador, en `http://localhost:5173`. Funciona sin conexión y solo es accesible desde este ordenador. Necesita [Node.js](https://nodejs.org).
+
+### Desde el móvil u otro dispositivo de casa
+
+Doble clic en `Abrir casa en la red.bat`. La ventana muestra la dirección (del tipo `http://192.168.1.20:5174`) y un PIN, que cambia cada vez que se abre. Sin PIN se puede ver y pasear; con el PIN también se guarda en la carpeta. Si Windows pregunta por el cortafuegos, permitirlo solo en redes privadas. No usar en una wifi pública: la conexión no va cifrada.
+
+## Mover muebles
+
+1. Entra en la habitación y pulsa **Mover muebles**.
+2. Arrastra el mueble. Abajo aparece el hueco libre que queda a cada lado, en centímetros. La luz de la habitación se recalcula sola.
+3. **Guardar y salir**. La posición queda guardada al momento; la luz definitiva se termina de calcular mientras sigues paseando.
+
+Teclado: flechas para mover 1 cm (con Mayús, 10 cm), `R` para girar, `Supr` para quitar, `Ctrl+Z` para deshacer.
+
+Lo que muevas se guarda en `web/data/versiones.json`. «Volver al original» deja la habitación como estaba en el diseño.
+
+## Versiones y temas
+
+- **Arriba a la izquierda**, debajo del nombre de la habitación: la versión de esa habitación. «Nueva versión a partir de esta…» crea una copia para probar otra colocación; la de partida no se toca.
+- **Abajo, «Tema de la casa»**: cambia todas las habitaciones a la vez. Vienen dos, *Estándar* y *Cuento de hadas*. Si mezclas habitaciones de uno y otro, puedes guardar esa mezcla con nombre.
+- El salón trae además dos versiones con un solo sofá en L, una por tema.
+- El baño principal tiene la lavadora y la secadora junto al lavabo, y otra versión con ellas enfrente.
+- La cocina tiene otra versión con mesa redonda y cuatro sillas en lugar de la barra.
+- Las puertas del armario del baño se abren al tocarlas.
+- En *Cuento de hadas* cada habitación tiene su historia, y muchos objetos también: se leen al tocarlos.
+
+## Cambiar el diseño
+
+Muebles nuevos, colores o materiales se cambian en `fuente/casa.mjs` (plano y tema Estándar) y `fuente/cuento.mjs` (Cuento de hadas):
+
+    npm install            (solo la primera vez)
+    npm run generar        rehace únicamente las habitaciones que hayan cambiado
+
+`npm run generar -- --borrador` hace lo mismo con luz rápida, para probar.
+
+## Qué hay
+
+| Carpeta | Contenido |
+|---|---|
+| `web/` | La página: visor, texturas y datos ya calculados |
+| `fuente/` | El código que genera la casa y calcula la luz |
+| `docs/` | Planos, dossier de materiales y fotos de referencia |
+
+Las medidas salen de los planos comerciales. Antes de encargar muebles a medida, comprobadlas en obra.
+
+En `copias/` hay una copia de la web y el código tal como se entregaron, por si algo se estropea.

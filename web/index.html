@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Nuestra casa en 3D</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="Recorrido interactivo en 3D de una vivienda amueblada. Se camina por las habitaciones, se mueven los muebles, se elige entre el tema Estándar y el tema Cuento de hadas o una versión distinta por habitación, se cambia entre los tres suelos de roble del dossier, luz de día o de noche y la pared de la tele, y se ve la casa entera como maqueta. También: tour virtual, visita 3D, plano con muebles.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap');
+:root{color-scheme:light;--paper:#f6f1e8;--ink:#2e2a26;--soft:#6b635a;--line:#d8cfc1;--acc:#7a3540}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#e4ddd0;color:var(--ink);font:500 15px/1.35 Figtree,system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#ver{position:relative;flex:1;overflow:hidden;touch-action:none}
+canvas{display:block}#gl{position:absolute;inset:0;width:100%;height:100%;outline:none;cursor:grab}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,#gl:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+#sala{position:absolute;left:0;top:0;height:44px;max-width:50vw;padding:0 30px 0 14px;border:0;border-radius:0;appearance:none;-webkit-appearance:none;color:inherit;font:600 16px Figtree,system-ui,sans-serif;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237a3540' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 11px center}
+#version,#tema{border:0;border-radius:0;appearance:none;-webkit-appearance:none;color:inherit;height:44px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237a3540' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 11px center;cursor:pointer}
+#version{position:absolute;left:0;top:44px;max-width:min(50vw,200px);text-overflow:ellipsis;padding:0 30px 0 14px;border-top:1px solid var(--line);font:600 14px Figtree,system-ui,sans-serif;color:var(--acc)}
+#tema{padding:0 20px 0 0;max-width:42vw;background-position:right 0 center;font:600 15px Figtree,system-ui,sans-serif;border-bottom:3px solid var(--acc)}
+#sala:focus-visible,#version:focus-visible,#tema:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+#cuento{position:absolute;left:0;right:0;bottom:0;background:var(--paper);padding:12px 18px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+#cuento b{display:block;font-size:17px;font-weight:600;color:var(--acc)}#cuento p{margin:3px 0 0;max-width:68ch;font-size:15px;line-height:1.42}#cuento i{display:block;margin-top:5px;font-size:13px;color:var(--soft);font-style:normal}
+dialog{border:0;padding:20px;background:var(--paper);color:inherit;width:min(92vw,380px)}dialog::backdrop{background:rgba(46,42,38,.45)}dialog h2{margin:0;font-size:19px;font-weight:600}dialog p{margin:6px 0 0;color:var(--soft)}dialog p:empty{display:none}
+#dn{width:100%;height:46px;margin-top:14px;font:500 16px Figtree,system-ui,sans-serif;color:inherit;background:#fffdf8;border:0;border-bottom:2px solid var(--acc);border-radius:0;padding:0 10px}#dn[hidden]{display:none}
+dialog div{display:flex;justify-content:flex-end;gap:18px;margin-top:18px}dialog button{height:44px;padding:0 4px;font-weight:600}#dok{background:var(--acc);color:#fff;padding:0 16px}
+#pista{position:absolute;left:0;right:0;bottom:18px;margin:auto;width:max-content;max-width:62%;text-align:center;background:var(--paper);padding:8px 12px;font-size:14px;transition:opacity .6s;pointer-events:none}
+#joy{position:absolute;left:18px;bottom:18px;width:104px;height:104px;border-radius:50%;border:2px solid rgba(246,241,232,.85);background:rgba(46,42,38,.16);touch-action:none}
+#joy i{position:absolute;left:31px;top:31px;width:38px;height:38px;border-radius:50%;background:var(--paper)}
+@media(hover:hover) and (pointer:fine){#joy{display:none}}
+#barra{background:var(--paper);display:grid;grid-template-columns:auto auto auto auto 1fr;gap:0;padding-bottom:env(safe-area-inset-bottom)}
+#barra>div{padding:8px 14px 10px;border-right:1px solid var(--line)}
+#barra>div:last-child,#barra>div:has(+div[hidden]){border-right:0}
+#barra span{display:block;font-size:13px;color:var(--soft);margin-bottom:4px}
+.op{display:flex;gap:14px;min-height:44px;align-items:stretch}
+.op button{min-width:44px;text-align:left;border-bottom:3px solid transparent;padding:0 0 3px;white-space:nowrap}
+.op button[aria-pressed=true]{border-color:var(--acc);font-weight:600}
+#suelo button b{display:block;width:78px;height:22px;background-size:190px;margin-bottom:2px}
+#suelo button{font-size:14px}
+#tema{width:100%;text-overflow:ellipsis}
+@media(max-width:760px){#barra{grid-template-columns:minmax(0,1fr) auto auto}#barra>div{padding:7px 9px 8px}#barra>div:first-child{padding-inline:12px}#tema{max-width:none;height:41px}#barra>div:nth-child(n+2) .op{gap:9px}#barra>div:first-child{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line)}#suelo{justify-content:space-between}#suelo button{flex:1}#suelo button b{width:100%}.op{gap:12px}#barra>div:nth-child(n+2) .op{min-height:38px}}
+#plano{position:absolute;right:0;top:0;width:min(46vw,330px);background:var(--paper);display:block;cursor:pointer;touch-action:none}
+#mas,#mueve{position:absolute;right:0;background:var(--paper);height:44px;padding:0 14px;font-size:14px;font-weight:600;color:var(--acc)}
+#mueve{border-top:1px solid var(--line)}
+#edita{display:none;background:var(--paper);padding:10px 14px calc(12px + env(safe-area-inset-bottom));gap:8px 18px;flex-wrap:wrap;align-items:center;min-height:96px}
+.edita #edita{display:flex}.edita #barra,.edita #mas,.edita #mueve,.edita #version{display:none}
+#edita p{margin:0;flex:1 1 260px;font-size:14px;color:var(--soft)}#edita p b{display:block;font-size:16px;color:var(--ink);font-weight:600}
+#edita button{height:44px;padding:0 2px;border-bottom:2px solid var(--line);white-space:nowrap}#edita button:disabled{opacity:.35;cursor:default}
+#edita #ok{background:var(--acc);color:#fff;border:0;padding:0 16px;font-weight:600}
+#avance{flex-basis:100%;height:3px;background:var(--line);visibility:hidden}#avance i{display:block;height:100%;width:0;background:var(--acc)}
+#carga{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;z-index:5;transition:opacity .7s;text-align:center;padding:24px}
+#carga h1{font-size:30px;line-height:1.1;margin:0;font-weight:600}#carga p{margin:0;color:var(--soft)}#carga div{width:220px;height:3px;background:var(--line)}#carga div i{display:block;height:100%;width:0;background:var(--acc)}
+#fund{position:absolute;inset:0;background:#e9e2d6;opacity:0;pointer-events:none;transition:opacity .22s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head><body><div id="app">
+<main id="ver"><canvas id="gl" tabindex="0" aria-label="Vista 3D de la vivienda. Flechas o WASD para caminar, arrastra para mirar."></canvas><div id="fund"></div>
+<select id="sala" aria-label="Ir a una habitación"></select><select id="version" aria-label="Versión de esta habitación"></select>
+<canvas id="plano" aria-label="Plano: toca una habitación para ir"></canvas><button id="mas">Ver maqueta</button><button id="mueve">Mover muebles</button>
+<div id="joy" aria-hidden="true"><i></i></div><div id="pista" role="status"></div><div id="cuento" role="status" hidden></div>
+<div id="carga"><h1>Nuestra casa</h1><p id="ct">Cargando la casa…</p><div><i id="cb"></i></div></div></main>
+<nav id="barra">
+<div><span>Suelo · Parador Studioline 1285 × 194 mm</span><div class="op" id="suelo"></div></div>
+<div><span>Tema de la casa</span><select id="tema" aria-label="Tema de la casa"></select></div>
+<div><span>Luz</span><div class="op" id="luz"><button data-v="dia">Día</button><button data-v="noche">Noche</button></div></div>
+<div><span>Pared de la tele</span><div class="op" id="tele"><button data-v="piedra">Piedra</button><button data-v="lisa">Lisa</button></div></div>
+</nav>
+<div id="edita"><div id="avance"><i></i></div><p id="einfo"></p><button id="eg1" aria-label="Girar a la izquierda">↺ Girar</button><button id="eg2" aria-label="Girar a la derecha">Girar ↻</button><button id="equita">Quitar</button><button id="edes">Deshacer</button><button id="etodo">Volver al original</button><button id="ok">Guardar y salir</button></div></div>
+<dialog id="dialogo" aria-labelledby="dt"><form method="dialog"><h2 id="dt"></h2><p id="dx"></p><input id="dn" maxlength="40" aria-label="Nombre" autocomplete="off"><div><button value="no" type="submit" formnovalidate>Cancelar</button><button id="dok" value="si" type="submit"></button></div></form></dialog>
+<script type="module" src="casa.js"></script></body></html>

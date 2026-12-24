@@ -1,0 +1,24 @@
+{
+ "name": "home-sweet-home",
+ "version": "1.0.0",
+ "description": "Recorrido 3D de la vivienda",
+ "type": "module",
+ "directories": {
+  "doc": "docs"
+ },
+ "scripts": {
+  "casa": "node fuente/servidor.mjs",
+  "generar": "node fuente/generar.mjs",
+  "luz": "node fuente/hornear.mjs",
+  "compilar-luz": "python -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O3 -ffast-math -msimd128 -s -Wl,--max-memory=2147483648 -Wl,-z,stack-size=1048576 -o web/luz.wasm fuente/luz.c"
+ },
+ "keywords": [],
+ "author": "",
+ "license": "ISC",
+ "dependencies": {
+  "sharp": "^0.35.6",
+  "three": "^0.170.0",
+  "xatlas-wasm": "^0.2.0"
+ },
+ "private": true
+}

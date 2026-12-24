@@ -1,0 +1,7 @@
+node_modules/
+*.tmp
+
+# Solo en este ordenador: planos, dossier, fotos y notas de la obra
+docs/
+copias/
+CLAUDE.md
