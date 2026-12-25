@@ -77,13 +77,15 @@ export function iniciaMedidas(c){const{T,D,$,st,cam,gl,mallas,espejos}=c,cv=$('c
     for(const l of R)if(l.v){const d=dentro(l.s);if(!d)continue;const n=l.a.clone().add(l.b).multiplyScalar(.5).distanceTo(cam.position)-Math.min(1.2,Math.hypot(d[2]-d[0],d[3]-d[1])/160);if(!mejor[l.g]||n<mejor[l.g].n)mejor[l.g]={n,l}}
     for(const k in mejor){mejor[k].l.f=1;mejor[k].l.t=mejor[k].l.v}
     const traza=(w,col,f)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();for(const l of R)if(!!l.f===f){g.moveTo(l.s[0],l.s[1]);g.lineTo(l.s[2],l.s[3])}g.stroke()};
-    traza(3,'rgba(246,241,232,.7)',false);traza(1.2,'#7a3540',false);traza(6,'#f6f1e8',true);traza(2.6,'#7a3540',true);
-    for(const p of cosas.p){const s=seg(p,p.clone().add(V(0,.0001,0)));if(!s)continue;g.beginPath();g.arc(s[0],s[1],6,0,7);g.fillStyle='#7a3540';g.fill();g.lineWidth=2.5;g.strokeStyle='#f6f1e8';g.stroke()}
-    g.font='600 15px Figtree,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';const pu=[];
+    traza(3,'rgba(246,241,232,.7)',false);traza(1.2,'#7a2f3d',false);traza(6,'#fdfcfb',true);traza(2.6,'#7a2f3d',true);
+    for(const p of cosas.p){const s=seg(p,p.clone().add(V(0,.0001,0)));if(!s)continue;g.beginPath();g.arc(s[0],s[1],6,0,7);g.fillStyle='#7a2f3d';g.fill();g.lineWidth=2.5;g.strokeStyle='#fdfcfb';g.stroke()}
+    g.font='700 17px "Alegreya Sans",Calibri,sans-serif';g.textAlign='center';g.textBaseline='middle';const pu=[];
     for(const l of R){if(!l.t)continue;const d=dentro(l.s);if(!d)continue;const w=g.measureText(l.t).width+14,h=24;let b=null;for(const k of[.5,.35,.65,.2,.8,.05,.95]){const x=d[0]+(d[2]-d[0])*k,y=d[1]+(d[3]-d[1])*k,q=[Math.max(w/2,Math.min(W-w/2,x)),y];b??=q;if(!pu.some(r=>Math.abs(r[0]-q[0])<(r[2]+w)/2+3&&Math.abs(r[1]-q[1])<h+3)){b=q;break}}
-      pu.push([...b,w]);g.fillStyle='#f6f1e8';g.fillRect(b[0]-w/2,b[1]-h/2,w,h);g.fillStyle='#7a3540';g.fillText(l.t,b[0],b[1]+.5)}}
+      // si la pieza es pequena y no caben, se apartan hacia abajo
+      for(let k=0;k<6&&pu.some(r=>Math.abs(r[0]-b[0])<(r[2]+w)/2+3&&Math.abs(r[1]-b[1])<h+3);k++)b=[b[0],Math.max(...pu.filter(r=>Math.abs(r[0]-b[0])<(r[2]+w)/2+3).map(r=>r[1]))+h+4];
+      pu.push([...b,w]);g.fillStyle='#fdfcfb';g.fillRect(b[0]-w/2,b[1]-h/2,w,h);g.fillStyle='#7a2f3d';g.fillText(l.t,b[0],b[1]+.5)}}
   function limpia(){cosas=null;A=null;c.pinta()}
   function pon(m){modo=m;for(const b of $('mmodo').children)b.setAttribute('aria-pressed',b.dataset.v===m);limpia();ayuda()}
-  function activa(si){if(st.mide===si)return;st.mide=si;$('app').classList.toggle('mide',si);$('medir').setAttribute('aria-pressed',si);pon('mueble');c.tam();c.dibuja()}
+  function activa(si){if(st.mide===si)return;st.mide=si;$('app').classList.toggle('mide',si);$('medir').setAttribute('aria-pressed',si);c.cierraCuento();pon('mueble');c.tam();c.dibuja()}
   $('medir').onclick=()=>activa(!st.mide);$('mfin').onclick=()=>activa(false);$('mmodo').onclick=e=>{const b=e.target.closest('button');if(b)pon(b.dataset.v)};
   return{toca,tam,dibuja,activa,limpia:()=>{if(st.mide){limpia();ayuda()}},get cosas(){return cosas}}}

@@ -12,7 +12,7 @@ Doble clic en `Abrir casa en la red.bat`. La ventana muestra la dirección (del 
 
 ## Mover muebles
 
-1. Entra en la habitación y pulsa **Mover muebles**.
+1. Entra en la habitación y pulsa **Mover**.
 2. Arrastra el mueble. Abajo aparece el hueco libre que queda a cada lado, en centímetros. La luz de la habitación se recalcula sola.
 3. **Guardar y salir**. La posición queda guardada al momento; la luz definitiva se termina de calcular mientras sigues paseando.
 
@@ -22,7 +22,7 @@ Lo que muevas se guarda en `web/data/versiones.json`. «Volver al original» dej
 
 ## Medir
 
-Botón **Medir**, arriba a la derecha, también en la versión publicada y en la maqueta. No cambia nada.
+Botón **Medir**, también en la versión publicada y en la maqueta. No cambia nada.
 
 - **Mueble o hueco**: toca un mueble, una pared o un armario y salen sus medidas; toca el suelo y sale el hueco libre en los dos sentidos, hasta lo primero que haya o hasta la línea de la puerta.
 - **Dos puntos**: distancia entre dos puntos cualesquiera. Cerca de una esquina o un borde se ajusta solo.
@@ -31,8 +31,8 @@ En sofás, camas y sillas cuentan los cojines y mantas, así que salen unos cent
 
 ## Versiones y temas
 
-- **Arriba a la izquierda**, debajo del nombre de la habitación: la versión de esa habitación. «Nueva versión a partir de esta…» crea una copia para probar otra colocación; la de partida no se toca.
-- **Abajo, «Tema de la casa»**: cambia todas las habitaciones a la vez. Vienen dos, *Estándar* y *Cuento de hadas*. Si mezclas habitaciones de uno y otro, puedes guardar esa mezcla con nombre.
+- **Las fotos con el nombre de la habitación** (en el ordenador, en el panel de la izquierda; en el móvil, en «Estilo»): las versiones de esa habitación. «Nueva versión a partir de esta…» crea una copia para probar otra colocación; la de partida no se toca.
+- **«Toda la casa»**, justo debajo: cambia todas las habitaciones a la vez. Vienen dos, *Estándar* y *Cuento de hadas*. Si mezclas habitaciones de uno y otro, puedes guardar esa mezcla con nombre.
 - El salón trae además dos versiones con un solo sofá en L, una por tema.
 - El baño principal tiene la lavadora y la secadora junto al lavabo, y otra versión con ellas enfrente.
 - La cocina tiene otra versión con mesa redonda y cuatro sillas en lugar de la barra.
@@ -51,6 +51,8 @@ Muebles nuevos, colores o materiales se cambian en `fuente/casa.mjs` (plano y te
 ## Versión publicada
 
 Cada vez que se sube un cambio a `main`, `.github/workflows/publicar.yml` publica `web/` en GitHub Pages. Esa versión es de solo lectura: se pasea, se cambia de versión, tema, suelo y luz para mirar, y al recargar vuelve a empezar. No incluye el editor ni guarda nada. Se ve lo último que se haya guardado y subido desde el ordenador.
+
+`python fuente/miniaturas.py salon` rehace las fotos pequeñas de una habitación después de cambiarla (sin nombre, todas).
 
 ## Qué hay
 

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {abreGeo,mueve,FOCO} from './luz.js';
 import {iniciaMedidas} from './medir.js';
+import {iniciaInterfaz} from './interfaz.js';
 const $=i=>document.getElementById(i),SM=Math.min(1,matchMedia('(prefers-reduced-motion:reduce)').matches?1:0);
 const SUELOS=[['miel','Roble Miel'],['natur','Roble Natur'],['lijado','Roble Lijado']];
 const GC=.05,GX0=-.6,GZ0=-1.9,GW=412,GH=208;
@@ -17,7 +18,7 @@ const sc=new T.Scene(),cam=new T.PerspectiveCamera(66,1,.05,400);cam.rotation.or
 let sucio=3;const pinta=()=>{sucio=Math.max(sucio,3)};
 // ---------- carga con progreso real
 let bajado=0,total=18e6;
-async function baja(u){const r=await fetch(u);if(!r.ok)throw Error(u);const rr=r.body.getReader(),c=[];for(;;){const{done,value}=await rr.read();if(done)break;c.push(value);bajado+=value.length;if($('cb'))$('cb').style.width=Math.min(97,bajado/total*100)+'%'}return new Blob(c)}
+async function baja(u){const r=await fetch(u);if(!r.ok)throw Error(u);const rr=r.body.getReader(),c=[];for(;;){const{done,value}=await rr.read();if(done)break;c.push(value);bajado+=value.length;if($('cb'))$('cb').style.setProperty('--p',Math.min(.97,bajado/total))}return new Blob(c)}
 const TX={};function tex(n,srgb=true){const k=n;if(TX[k])return TX[k];const t=new T.Texture();t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=Math.min(8,rd.capabilities.getMaxAnisotropy());t.listo=new Promise((ok,no)=>{const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;pinta();ok()};im.onerror=no;im.src='tex/'+n+'.jpg'});return TX[k]=t}
 const texDatos=im=>{const t=new T.Texture(im);t.flipY=false;t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t};
 async function datoTex(n){const b=await baja('data/'+n+'.webp'),url=URL.createObjectURL(b),im=new Image();im.src=url;await im.decode();return texDatos(im)}
@@ -140,10 +141,10 @@ let celda,campo;function hazCampo(){const n=GW*GH;if(!celda){celda=new Int8Array
 const enCampo=(x,z)=>{const i=Math.max(0,Math.min(GW-2,(x-GX0)/GC-.5)),j=Math.max(0,Math.min(GH-2,(z-GZ0)/GC-.5)),a=i|0,b=j|0,p=i-a,q=j-b,o=b*GW+a;return campo.map(u=>(u[o]*(1-p)+u[o+1]*p)*(1-q)+(u[o+GW]*(1-p)+u[o+GW+1]*p)*q)};
 let Fc=[0,0,0],aM=.6;
 function mira(){if(st.maqueta){exM=1;wbM.set(1,1,1);aM=1;Fc=[0,0,0];return}Fc=sala==='terraza'?lg('terraza'):enCampo(yo.x,yo.z);aM=sala==='terraza'?.35:.6;exM=Math.exp(Fc[1]);wbM.set(...Fc.map(f=>Math.exp((1-aM)*f)/exM))}
-function fijaSala(k,ya){if(k&&k!==sala){sala=k;ponVersiones();if(!st.maqueta)alEntrar()}$('tele').parentElement.hidden=!(st.maqueta||sala==='salon');$('sala').value=st.maqueta?'':sala;mira();if(ya){ex=exM;uni.uWB.value.copy(wbM);uni.uA.value=aM}pinta()}
+function fijaSala(k,ya){if(k&&k!==sala){sala=k;ponVersiones();if(!st.maqueta)alEntrar()}$('tele').parentElement.hidden=!(st.maqueta||sala==='salon');$('sala').value=st.maqueta?'':sala;UI?.pinta();mira();if(ya){ex=exM;uni.uWB.value.copy(wbM);uni.uA.value=aM}pinta()}
 // ---------- maqueta
 const orb={a:0,b:.6,r:21,x:9.5,z:3.4};const corte=new T.Plane(new T.Vector3(0,-1,0),2.45);
-function maqueta(si,callado){if(si){const v=cam.aspect<.9;Object.assign(orb,{a:v?Math.PI/2:0,b:.5,r:v?Math.max(30,15/cam.aspect):Math.max(19,29/cam.aspect),x:9.5,z:3.4})}st.maqueta=si;$('mas').textContent=si?'Volver a caminar':'Ver maqueta';$('mueve').style.display=si?'none':'';$('version').style.display=si?'none':'';cierraCuento();$('joy').style.visibility=$('plano').style.visibility=si?'hidden':'';tapa.visible=si;fondo.visible=cielo.visible=!si;rd.clippingPlanes=si?[corte]:[];for(const m of mallas)if(m.room==='patio'||m.id_==='foco')m.visible=!si;tam();if(!callado){fijaSala(null,true);pista(si?'Arrastra para girar. Toca una habitación para entrar.':'')}pinta()}
+function maqueta(si,callado){if(si){const v=cam.aspect<.9;Object.assign(orb,{a:v?Math.PI/2:0,b:.5,r:v?Math.max(30,15/cam.aspect):Math.max(19,29/cam.aspect),x:9.5,z:3.4})}st.maqueta=si;cierraCuento();$('joy').style.visibility=si?'hidden':'';tapa.visible=si;fondo.visible=cielo.visible=!si;rd.clippingPlanes=si?[corte]:[];for(const m of mallas)if(m.room==='patio'||m.id_==='foco')m.visible=!si;tam();if(!callado){fijaSala(null,true);pista(si?'Arrastra para girar. Toca una habitación para entrar.':'')}pinta()}
 // ---------- controles
 const gl=$('gl'),pts=new Map();let mov=0,t0=0,pz=0;const tecl=new Set();const jo={x:0,y:0};
 gl.addEventListener('pointerdown',e=>{gl.setPointerCapture(e.pointerId);if(st.edita&&ED.baja(e))return;pts.set(e.pointerId,[e.clientX,e.clientY]);mov=0;t0=performance.now();gl.style.cursor='grabbing';gl.focus({preventScroll:true})});
@@ -162,18 +163,17 @@ const J=$('joy'),Ji=J.firstChild;let jid=null;const jm=e=>{const r=J.getBounding
 J.addEventListener('pointerdown',e=>{jid=e.pointerId;J.setPointerCapture(jid);jm(e)});J.addEventListener('pointermove',e=>{if(e.pointerId===jid)jm(e)});for(const t of['pointerup','pointercancel'])J.addEventListener(t,()=>{jid=null;jo.x=jo.y=0;Ji.style.transform=''});
 let pT;function pista(t){const p=$('pista');if(t)p.textContent=t;p.style.opacity=t?1:0;clearTimeout(pT);if(t)pT=setTimeout(quitaPista,7000)}function quitaPista(){$('pista').style.opacity=0}
 // ---------- plano
-const pl=$('plano'),px=pl.getContext('2d');let pk,plx,plz;
-function dibujaPlano(){const w=pl.clientWidth,dp=Math.min(3,devicePixelRatio),x0=-.4,x1=19.8,z0=-1.8,z1=8.4;pk=(w-16)/(x1-x0);const h=Math.round((z1-z0)*pk+16);pl.style.height=h+'px';$('mas').style.top=st.maqueta?0:h+'px';{const y=st.maqueta?44:h+44;$('medir').style.top=y+'px';$('mueve').style.top=y+44+'px'}if(pl.width!==Math.round(w*dp)){pl.width=Math.round(w*dp);pl.height=Math.round(h*dp)}px.setTransform(dp,0,0,dp,0,0);px.clearRect(0,0,w,h);plx=8-x0*pk;plz=8-z0*pk;const X=x=>plx+x*pk,Z=z=>plz+z*pk;
-  const C={salon:'#b9cad7',hall:'#ecdccf',principal:'#c3caae',dormC:'#b9bfd0',dormA:'#d5d9c4',estudio:'#d5d9c4'};const poly=(P,c)=>{px.beginPath();P.forEach((p,i)=>px[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));px.closePath();px.fillStyle=c;px.fill()};
+// el mismo plano sale en el panel y, en el movil, en pequeno sobre la casa
+let px,pk,plx,plz;const dibujaPlano=()=>{for(const id of['mini','plano'])if($(id).clientWidth)planoEn($(id))};
+function planoEn(pl){px=pl.getContext('2d');const w=pl.clientWidth,dp=Math.min(3,devicePixelRatio),x0=-.4,x1=19.8,z0=-1.8,z1=8.4;pk=(w-16)/(x1-x0);const h=Math.round((z1-z0)*pk+16);pl.style.height=h+'px';if(pl.width!==Math.round(w*dp)){pl.width=Math.round(w*dp);pl.height=Math.round(h*dp)}px.setTransform(dp,0,0,dp,0,0);px.clearRect(0,0,w,h);plx=8-x0*pk;plz=8-z0*pk;const X=x=>plx+x*pk,Z=z=>plz+z*pk;
+  const poly=(P,c)=>{px.beginPath();P.forEach((p,i)=>px[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));px.closePath();px.fillStyle=c;px.fill()};
   poly([[-.33,-.3],[11.05,-.3],[11.05,-1.65],[18.4,-1.65],[18.4,2.7],[16.43,2.7],[16.43,8.3],[7.4,8.3],[7.4,4.31],[-.33,4.31]],'#5b544c');poly([[16.43,2.7],[18.4,2.7],[18.4,-1.13],[19.45,-1.13],[19.45,7.25],[18.42,7.25],[18.42,8.05],[16.43,8.05]],'#e6dccb');
-  for(const k in D.rooms)poly(D.rooms[k].poly,k===sala&&!st.maqueta?'#fffaf0':C[k]||'#e9e3d8');
+  for(const k in D.rooms)poly(D.rooms[k].poly,k===sala&&!st.maqueta?'#fff':'#e3e8eb');
   for(const o of D.O)if(o.y[0]<.01){const a=o.ax==='x'?[o.a[0],o.s[0],o.a[1],o.s[1]]:[o.s[0],o.a[0],o.s[1],o.a[1]];px.fillStyle='#efe9de';px.fillRect(X(a[0])-.5,Z(a[1]),(a[2]-a[0])*pk+1,(a[3]-a[1])*pk)}
   px.fillStyle='rgba(46,42,38,.20)';for(const[a,b,c,d]of D.solids)px.fillRect(X(a),Z(b),(c-a)*pk,(d-b)*pk);
-  if(!st.maqueta){px.save();px.translate(X(yo.x),Z(yo.z));px.rotate(-yo.yaw);px.fillStyle='rgba(122,53,64,.28)';px.beginPath();px.moveTo(0,0);px.arc(0,0,20,-Math.PI/2-.5,-Math.PI/2+.5);px.fill();px.fillStyle='#7a3540';px.beginPath();px.arc(0,0,4.5,0,7);px.fill();px.restore()}}
-pl.addEventListener('click',e=>{const r=pl.getBoundingClientRect(),x=(e.clientX-r.left-plx)/pk,z=(e.clientY-r.top-plz)/pk;let k=dondeEstoy(x,z);if(!k){let b=.7;for(const q in D.rooms){for(const p of D.rooms[q].poly){const d=Math.hypot(p[0]-x,p[1]-z);if(d<b){b=d;k=q}}}}if(k){quitaPista();ve(k)}});
+  if(!st.maqueta){px.save();px.translate(X(yo.x),Z(yo.z));px.rotate(-yo.yaw);px.fillStyle='rgba(122,47,61,.28)';px.beginPath();px.moveTo(0,0);px.arc(0,0,Math.min(26,pk*2),-Math.PI/2-.5,-Math.PI/2+.5);px.fill();px.fillStyle='#7a2f3d';px.beginPath();px.arc(0,0,Math.max(3.5,Math.min(6,pk*.36)),0,7);px.fill();px.restore()}}
+$('mini').onclick=()=>UI?.hoja('casa');const pl=$('plano');pl.addEventListener('click',e=>{planoEn(pl);const r=pl.getBoundingClientRect(),x=(e.clientX-r.left-plx)/pk,z=(e.clientY-r.top-plz)/pk;let k=dondeEstoy(x,z);if(!k){let b=.7;for(const q in D.rooms){for(const p of D.rooms[q].poly){const d=Math.hypot(p[0]-x,p[1]-z);if(d<b){b=d;k=q}}}}if(k){quitaPista();UI?.hoja('');ve(k)}});
 $('mas').onclick=()=>maqueta(!st.maqueta);
-// en el movil las opciones de abajo se pueden esconder para ver mas casa
-$('pliega').onclick=()=>{const c=$('app').classList.toggle('plegada'),b=$('pliega');b.setAttribute('aria-expanded',!c);b.setAttribute('aria-label',c?'Mostrar las opciones':'Ocultar las opciones');if(D&&listo){tam();dibuja()}};
 $('sala').addEventListener('change',e=>{if(e.target.value){quitaPista();ve(e.target.value);gl.focus({preventScroll:true})}});
 // ---------- opciones
 $('suelo').innerHTML=SUELOS.map(([k,n])=>`<button data-v="${k}"><b style="background-image:url(tex/suelo_${k}.jpg)"></b>${n}</button>`).join('');
@@ -186,13 +186,13 @@ for(const g of['suelo','luz','tele'])$(g).addEventListener('click',async e=>{con
 const relato=s=>D.relatos[base(s)],leidos=new Set();
 function busca(h){const L=relato(h.object.room)?.cosas;if(!L)return null;const o=h.object.rg.find(([,a,n])=>h.face.a>=a&&h.face.a<a+n);if(o){const c=L.find(c=>c.n===D.objetos[o[0]].n);if(c)return c;if(dist[o[0]])return null}const p=h.point,e=.04;return L.filter(({c})=>p.x>c[0]-e&&p.y>c[1]-e&&p.z>c[2]-e&&p.x<c[3]+e&&p.y<c[4]+e&&p.z<c[5]+e).sort((a,b)=>vol(a.c)-vol(b.c))[0]}
 const vol=c=>(c[3]-c[0]+.05)*(c[4]-c[1]+.05)*(c[5]-c[2]+.05);let cT;
-function cuenta(t,x,extra){const q=$('cuento');q.replaceChildren();const b=document.createElement('b'),p=document.createElement('p');b.textContent=t;p.textContent=x;q.append(b,p);if(extra){const i=document.createElement('i');i.textContent=extra;q.append(i)}q.hidden=false;quitaPista();$('joy').style.bottom=q.offsetHeight+14+'px';$('pliega').style.bottom=q.offsetHeight+'px';clearTimeout(cT);cT=setTimeout(cierraCuento,20000)}
-function cierraCuento(){$('cuento').hidden=true;$('joy').style.bottom=$('pliega').style.bottom='';clearTimeout(cT)}$('cuento').onclick=cierraCuento;
-function alEntrar(){if(st.mide)return;const k=base(sala),r=relato(sala);cierraCuento();if(leidos.has(k)||!listo)return;const p=D.objetos.some(o=>o.puerta&&o.sala===sala);if(!r){if(p){leidos.add(k);pista('Toca las puertas del armario para abrirlas.')}return}leidos.add(k);cuenta(r.titulo,r.intro,p?'Toca las puertas del armario para abrirlas.':leidos.size<3?'Toca los objetos: algunos guardan su propia historia.':'')}
+function cuenta(t,x,extra){const q=$('cuento');q.replaceChildren();const b=document.createElement('b'),p=document.createElement('p');b.textContent=t;p.textContent=x;q.append(b,p);if(extra){const i=document.createElement('i');i.textContent=extra;q.append(i)}q.hidden=false;quitaPista();$('joy').style.bottom=q.offsetHeight+14+'px';UI?.hoja('');clearTimeout(cT);cT=setTimeout(cierraCuento,20000)}
+function cierraCuento(){$('cuento').hidden=true;$('joy').style.bottom='';clearTimeout(cT)}$('cuento').onclick=cierraCuento;
+function alEntrar(){if(st.mide||$('app').dataset.hoja)return;const k=base(sala),r=relato(sala);cierraCuento();if(leidos.has(k)||!listo)return;const p=D.objetos.some(o=>o.puerta&&o.sala===sala);if(!r){if(p){leidos.add(k);pista('Toca las puertas del armario para abrirlas.')}return}leidos.add(k);cuenta(r.titulo,r.intro,p?'Toca las puertas del armario para abrirlas.':leidos.size<3?'Toca los objetos: algunos guardan su propia historia.':'')}
 // ---------- elegir version de la sala y tema de la casa
 const op=(v,n,d)=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(d)o.disabled=true;return o};
 function ponVersiones(){if(!D)return;const q=$('version'),v=ver(sala),L=versiones(sala);q.replaceChildren(...L.map(x=>op(x.id,x.n)));const g=document.createElement('optgroup');g.label='—';g.append(op('+','Nueva versión a partir de esta…'));if(!D.temas.some(t=>t.id===v.id))g.append(op('n','Cambiar nombre…'),op('-','Eliminar esta versión…'));if(local)q.append(g);q.value=v.id;
-  const t=$('tema'),todos=[...D.temas.filter(t=>!t.salas).map(t=>({...t,usa:null})),...V.temas],w=todos.find(x=>D.salas.every(s=>st.usa[s]===(x.usa?x.usa[s]:D.geo[cl(s,x.id)]?x.id:'estandar')));t.replaceChildren(...(w?[]:[op('','Mezcla propia')]),...todos.map(x=>op(x.id,x.n)));if(!w){const g=document.createElement('optgroup');g.label='—';g.append(op('+','Guardar esta combinación…'));if(local)t.append(g)}else if(w.usa){const g=document.createElement('optgroup');g.label='—';g.append(op('-','Eliminar este tema…'));if(local)t.append(g)}t.value=w?w.id:''}
+  const t=$('tema'),todos=[...D.temas.filter(t=>!t.salas).map(t=>({...t,usa:null})),...V.temas],w=todos.find(x=>D.salas.every(s=>st.usa[s]===(x.usa?x.usa[s]:D.geo[cl(s,x.id)]?x.id:'estandar')));t.replaceChildren(...(w?[]:[op('','Mezcla propia')]),...todos.map(x=>op(x.id,x.n)));if(!w){const g=document.createElement('optgroup');g.label='—';g.append(op('+','Guardar esta combinación…'));if(local)t.append(g)}else if(w.usa){const g=document.createElement('optgroup');g.label='—';g.append(op('-','Eliminar este tema…'));if(local)t.append(g)}t.value=w?w.id:'';UI?.pinta()}
 const guardaV=()=>{if(local)return fetch('api/guardar/versiones.json',{method:'PUT',body:JSON.stringify(V,null,1)}).then(r=>{if(!r.ok)throw 0}).catch(()=>pista('No se ha podido guardar en la carpeta. ¿Sigue abierta la ventana del servidor?'))};
 // desde otro dispositivo de la red se puede mirar sin mas; para guardar en la carpeta hace falta el PIN de la ventana del servidor
 let conPin=false;async function pidePin(){if(!conPin)return true;const d=$('dn');d.inputMode='numeric';const t=await pide('PIN para guardar','Está en la ventana del ordenador donde se abrió la casa. Si cancelas, los cambios se quedan solo en este navegador.','','Continuar');d.inputMode='';if(!t){conPin=false;return true}
@@ -214,8 +214,8 @@ $('tema').addEventListener('change',async e=>{const q=e.target.value;const w=[..
   else if(q==='-'){if(act&&await pide('Eliminar «'+act.n+'»','Solo se borra la combinación; las versiones de cada habitación siguen ahí.',null,'Eliminar')){V.temas=V.temas.filter(t=>t!==act);guardaV();ponVersiones()}}
   else if(w)cambia(Object.fromEntries(D.salas.map(s=>[s,w.usa?w.usa[s]:D.geo[cl(s,w.id)]?w.id:'estandar'])),'Preparando «'+w.n+'»…')});
 // ---------- bucle
-let W=0,H=0,ME;function tam(){W=gl.parentElement.clientWidth;H=gl.parentElement.clientHeight;rd.setPixelRatio(Math.min(devicePixelRatio,movil?1.75:2));rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=st.maqueta?38:(W/H<.8?74:62);cam.updateProjectionMatrix();if(D)dibujaPlano();ME?.tam();pinta()}
-const ro=new ResizeObserver(()=>{if(gl.parentElement.clientWidth!==W||gl.parentElement.clientHeight!==H)tam()});ro.observe($('ver'));
+let W=0,H=0,ME,UI;function tam(){W=gl.parentElement.clientWidth;H=gl.parentElement.clientHeight;rd.setPixelRatio(Math.min(devicePixelRatio,movil?1.75:2));rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=st.maqueta?38:(W/H<.8?76:62);cam.updateProjectionMatrix();if(D)dibujaPlano();ME?.tam();pinta()}
+const ro=new ResizeObserver(()=>{if(gl.parentElement.clientWidth!==W||gl.parentElement.clientHeight!==H){tam();if(listo)dibuja()}});ro.observe($('ver'));
 let ant=0;function paso(t){const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;if(!D||!listo)return;
   if(!st.maqueta){const K=k=>tecl.has(k)?1:0;let f=K('w')+K('arrowup')-K('s')-K('arrowdown')-jo.y,l=K('d')-K('a')+jo.x;const g=K('arrowleft')+K('q')-K('arrowright')-K('e');if(g){yo.yaw+=g*1.7*dt;pinta()}
     const v=K('shift')?2.6:1.55;let tx=(-Math.sin(yo.yaw)*f+Math.cos(yo.yaw)*l)*v,tz=(-Math.cos(yo.yaw)*f-Math.sin(yo.yaw)*l)*v;
@@ -234,8 +234,9 @@ try{marca();const J=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error
   D.solids0=D.solids.map(v=>v.slice());if(st.ini!==V.inicio)st.usa=null;st.usa={...Object.fromEntries(D.salas.map(s=>[s,D.geo[cl(s,V.inicio)]?V.inicio:'estandar'])),...st.usa};for(const s of D.salas)st.usa[s]=ver(s).id;
   $('sala').innerHTML='<option value="" hidden>Maqueta</option>'+['hall','salon','cocina','principal','banoP','dormC','dormA','estudio','bano2','pasillo','terraza'].map(k=>`<option value="${k}">${D.rooms[k]?.n||NOM[k]}</option>`).join('');
   decorado();ED=!local?{guardando:false,para(){},pendientes(){},ocupado:()=>false}:(await import('./editor.js')).iniciaEditor({T,D,$,st,cam,gl,sc,mallas,espejos,geos,LZ,LD,get LDT(){return LDT},get V(){return V},V0,local,clave,usaTemas,guardaV,faltaLuz,HE,ponLuz,coloca,contorno,pinta,pista,maqueta,orb,fijaSala,hazRejilla,dentroDe,donde:()=>sala,get dist(){return dist},movil});
-  if(local)$('mueve').onclick=async()=>{if(await pidePin())ED.entra()};else $('mueve').style.setProperty('visibility','hidden');
-  ME=iniciaMedidas({T,D,$,st,cam,gl,mallas,espejos,movil,pinta,tam,dibuja});
-  await viste();await luz(st.luz);$('ct').textContent='Colocando los muebles…';await Promise.all(Object.values(TX).map(t=>t.listo));$('cb').style.width='100%';fijaSala('salon',true);ponVersiones();tam();ED.pendientes();
+  if(local)$('mueve').onclick=async()=>{if(await pidePin())ED.entra()};else $('app').classList.add('solover');
+  UI=iniciaInterfaz({$,st,D,pinta,sala:()=>sala,foto:(s,id)=>cl(s,versiones(s).find(v=>v.id===id)?.tema||'estandar'),fotoTema:id=>{const u=V.temas.find(t=>t.id===id)?.usa.salon;return cl('salon',u?versiones('salon').find(v=>v.id===u)?.tema||'estandar':id)}});
+  ME=iniciaMedidas({T,D,$,st,cam,gl,mallas,espejos,movil,pinta,tam,dibuja,cierraCuento});
+  await viste();await luz(st.luz);$('ct').textContent='Colocando los muebles…';await Promise.all(Object.values(TX).map(t=>t.listo));$('cb').style.setProperty('--p',1);fijaSala('salon',true);ponVersiones();tam();ED.pendientes();
   sucio=20;listo=true;rd.setAnimationLoop(paso);$('carga').style.opacity=0;setTimeout(()=>$('carga').remove(),750);if(relato(sala))alEntrar();else pista(movil?'Toca el suelo para caminar y arrastra para mirar. Toca el plano para cambiar de habitación.':'Flechas o WASD para caminar, arrastra para mirar. Toca el plano para cambiar de habitación.')
 }catch(e){console.error(e);$('ct').textContent='No se ha podido cargar la casa. Recarga la página; si sigue igual, prueba con otro navegador.'}

@@ -1,7 +1,7 @@
 // Mover muebles: se arrastran en la maqueta vista desde arriba y la luz de esa sala se recalcula sola.
 import {CALIDAD,escena,Equipo,reduce,FOCO} from './luz.js';
 export function iniciaEditor(c){const{T,D,$,st,cam,gl,sc,LZ,LD}=c;let sel=-1,arr=null,hist=[],local=c.local,eq=null,E=null,tanda=0,pend=new Set(),corre=null,reloj=0,puede=true,guardando=false;
-  const linea=new T.LineLoop(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(12),3)),new T.LineBasicMaterial({color:'#7a3540',depthTest:false,toneMapped:false}));linea.renderOrder=20;linea.frustumCulled=false;linea.visible=false;sc.add(linea);
+  const linea=new T.LineLoop(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(12),3)),new T.LineBasicMaterial({color:'#7a2f3d',depthTest:false,toneMapped:false}));linea.renderOrder=20;linea.frustumCulled=false;linea.visible=false;sc.add(linea);
   const ray=new T.Raycaster();const apunta=e=>{const r=gl.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam)};
   const suelo=()=>{const o=ray.ray.origin,d=ray.ray.direction,k=-o.y/d.y;return[o.x+d.x*k,o.z+d.z*k]};
   const caja=i=>{const q=c.contorno(i);return[Math.min(...q.map(v=>v[0])),Math.min(...q.map(v=>v[1])),Math.max(...q.map(v=>v[0])),Math.max(...q.map(v=>v[1]))]};
