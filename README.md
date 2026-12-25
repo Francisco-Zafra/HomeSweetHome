@@ -20,6 +20,15 @@ Teclado: flechas para mover 1 cm (con Mayús, 10 cm), `R` para girar, `Supr` par
 
 Lo que muevas se guarda en `web/data/versiones.json`. «Volver al original» deja la habitación como estaba en el diseño.
 
+## Medir
+
+Botón **Medir**, arriba a la derecha, también en la versión publicada y en la maqueta. No cambia nada.
+
+- **Mueble o hueco**: toca un mueble, una pared o un armario y salen sus medidas; toca el suelo y sale el hueco libre en los dos sentidos, hasta lo primero que haya o hasta la línea de la puerta.
+- **Dos puntos**: distancia entre dos puntos cualesquiera. Cerca de una esquina o un borde se ajusta solo.
+
+En sofás, camas y sillas cuentan los cojines y mantas, así que salen unos centímetros de más.
+
 ## Versiones y temas
 
 - **Arriba a la izquierda**, debajo del nombre de la habitación: la versión de esa habitación. «Nueva versión a partir de esta…» crea una copia para probar otra colocación; la de partida no se toca.

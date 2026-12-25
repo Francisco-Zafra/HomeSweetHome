@@ -42,10 +42,15 @@ dialog div{display:flex;justify-content:flex-end;gap:18px;margin-top:18px}dialog
 #pliega{display:none;position:absolute;right:0;bottom:0;width:52px;height:44px;background:var(--paper);color:var(--acc);align-items:center;justify-content:center}
 @media(max-width:760px),(max-height:500px){#pliega{display:flex}.plegada #barra{display:none}.plegada #pliega{height:calc(44px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}.plegada #pliega svg{transform:rotate(180deg)}}
 #plano{position:absolute;right:0;top:0;width:min(46vw,330px);background:var(--paper);display:block;cursor:pointer;touch-action:none}
-#mas,#mueve{position:absolute;right:0;background:var(--paper);height:44px;padding:0 14px;font-size:14px;font-weight:600;color:var(--acc)}
-#mueve{border-top:1px solid var(--line)}
+#mas,#mueve,#medir{position:absolute;right:0;background:var(--paper);height:44px;padding:0 14px;font-size:14px;font-weight:600;color:var(--acc)}
+#mueve,#medir{border-top:1px solid var(--line)}#medir[aria-pressed=true]{background:var(--acc);color:#fff}
+#cotas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#mide{display:none;background:var(--paper);padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:6px 12px;flex-wrap:wrap;align-items:center}
+#mide p{margin:0;flex:1 1 300px;min-height:64px;line-height:1.35;font-size:15px;color:var(--soft)}#mide p b{display:block;font-size:17px;color:var(--ink);font-weight:600}
+#mfin{height:44px;margin-left:auto;background:var(--acc);color:#fff;padding:0 16px;font-weight:600}
+.mide #mide{display:flex}.mide #barra,.mide #pliega,.mide #mueve,.mide #pista{display:none}
 #edita{display:none;background:var(--paper);padding:10px 14px calc(12px + env(safe-area-inset-bottom));gap:8px 18px;flex-wrap:wrap;align-items:center;min-height:96px}
-.edita #edita{display:flex}.edita #barra,.edita #mas,.edita #mueve,.edita #version,.edita #pliega{display:none}
+.edita #edita{display:flex}.edita #barra,.edita #mas,.edita #mueve,.edita #medir,.edita #version,.edita #pliega{display:none}
 #edita p{margin:0;flex:1 1 260px;font-size:14px;color:var(--soft)}#edita p b{display:block;font-size:16px;color:var(--ink);font-weight:600}
 #edita button{height:44px;padding:0 2px;border-bottom:2px solid var(--line);white-space:nowrap}#edita button:disabled{opacity:.35;cursor:default}
 #edita #ok{background:var(--acc);color:#fff;border:0;padding:0 16px;font-weight:600}
@@ -57,9 +62,9 @@ dialog div{display:flex;justify-content:flex-end;gap:18px;margin-top:18px}dialog
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head><body><div id="app">
-<main id="ver"><canvas id="gl" tabindex="0" aria-label="Vista 3D de la vivienda. Flechas o WASD para caminar, arrastra para mirar."></canvas><div id="fund"></div>
+<main id="ver"><canvas id="gl" tabindex="0" aria-label="Vista 3D de la vivienda. Flechas o WASD para caminar, arrastra para mirar."></canvas><canvas id="cotas" aria-hidden="true"></canvas><div id="fund"></div>
 <select id="sala" aria-label="Ir a una habitación"></select><select id="version" aria-label="Versión de esta habitación"></select>
-<canvas id="plano" aria-label="Plano: toca una habitación para ir"></canvas><button id="mas">Ver maqueta</button><button id="mueve">Mover muebles</button>
+<canvas id="plano" aria-label="Plano: toca una habitación para ir"></canvas><button id="mas">Ver maqueta</button><button id="medir" aria-pressed="false">Medir</button><button id="mueve">Mover muebles</button>
 <div id="joy" aria-hidden="true"><i></i></div><div id="pista" role="status"></div><div id="cuento" role="status" hidden></div>
 <button id="pliega" aria-controls="barra" aria-expanded="true" aria-label="Ocultar las opciones"><svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M2 2l8 8 8-8"/></svg></button>
 <div id="carga"><h1>Nuestra casa</h1><p id="ct">Cargando la casa…</p><div><i id="cb"></i></div></div></main>
@@ -69,6 +74,7 @@ dialog div{display:flex;justify-content:flex-end;gap:18px;margin-top:18px}dialog
 <div><span>Luz</span><div class="op" id="luz"><button data-v="dia">Día</button><button data-v="noche">Noche</button></div></div>
 <div><span>Pared de la tele</span><div class="op" id="tele"><button data-v="piedra">Piedra</button><button data-v="lisa">Lisa</button></div></div>
 </nav>
+<div id="mide"><p id="mt" role="status"></p><div class="op" id="mmodo"><button data-v="mueble" aria-pressed="true">Mueble o hueco</button><button data-v="puntos" aria-pressed="false">Dos puntos</button></div><button id="mfin">Terminar</button></div>
 <div id="edita"><div id="avance"><i></i></div><p id="einfo"></p><button id="eg1" aria-label="Girar a la izquierda">↺ Girar</button><button id="eg2" aria-label="Girar a la derecha">Girar ↻</button><button id="equita">Quitar</button><button id="edes">Deshacer</button><button id="etodo">Volver al original</button><button id="ok">Guardar y salir</button></div></div>
 <dialog id="dialogo" aria-labelledby="dt"><form method="dialog"><h2 id="dt"></h2><p id="dx"></p><input id="dn" maxlength="40" aria-label="Nombre" autocomplete="off"><div><button value="no" type="submit" formnovalidate>Cancelar</button><button id="dok" value="si" type="submit"></button></div></form></dialog>
 <script type="module" src="casa.js"></script></body></html>
