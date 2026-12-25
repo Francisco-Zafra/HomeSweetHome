@@ -215,7 +215,7 @@ $('tema').addEventListener('change',async e=>{const q=e.target.value;const w=[..
   else if(w)cambia(Object.fromEntries(D.salas.map(s=>[s,w.usa?w.usa[s]:D.geo[cl(s,w.id)]?w.id:'estandar'])),'Preparando «'+w.n+'»…')});
 // ---------- bucle
 let W=0,H=0,ME,UI;function tam(){W=gl.parentElement.clientWidth;H=gl.parentElement.clientHeight;rd.setPixelRatio(Math.min(devicePixelRatio,movil?1.75:2));rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=st.maqueta?38:(W/H<.8?76:62);cam.updateProjectionMatrix();if(D)dibujaPlano();ME?.tam();pinta()}
-const ro=new ResizeObserver(()=>{if(gl.parentElement.clientWidth!==W||gl.parentElement.clientHeight!==H){tam();if(listo)dibuja()}});ro.observe($('ver'));
+const ro=new ResizeObserver(()=>{if(gl.parentElement.clientWidth!==W||gl.parentElement.clientHeight!==H){tam();if(listo){sucio=0;dibuja()}}});ro.observe($('ver'));
 let ant=0;function paso(t){const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;if(!D||!listo)return;
   if(!st.maqueta){const K=k=>tecl.has(k)?1:0;let f=K('w')+K('arrowup')-K('s')-K('arrowdown')-jo.y,l=K('d')-K('a')+jo.x;const g=K('arrowleft')+K('q')-K('arrowright')-K('e');if(g){yo.yaw+=g*1.7*dt;pinta()}
     const v=K('shift')?2.6:1.55;let tx=(-Math.sin(yo.yaw)*f+Math.cos(yo.yaw)*l)*v,tz=(-Math.cos(yo.yaw)*f-Math.sin(yo.yaw)*l)*v;

@@ -5,7 +5,7 @@ export function iniciaInterfaz(c){const{$,st,D}=c,app=$('app'),el=(t,k,x)=>{cons
   for(const b of document.querySelectorAll('[data-hoja-de]'))b.onclick=()=>hoja(app.dataset.hoja===b.dataset.hojaDe?'':b.dataset.hojaDe);
   $('cierra').onclick=()=>hoja('');addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))hoja('')});
   // en el ordenador el panel se puede cerrar para ver la casa entera
-  $('lado').onclick=()=>{const x=app.classList.toggle('cerrado'),b=$('lado'),t=x?'Abrir el panel':'Cerrar el panel';b.setAttribute('aria-expanded',!x);b.setAttribute('aria-label',t);b.title=t;$('ladof').setAttribute('d',x?'M13.5 9l3 3-3 3':'M16.5 9l-3 3 3 3')};
+  $('lado').onclick=()=>{const x=app.classList.toggle('cerrado'),b=$('lado'),t=x?'Abrir el panel':'Cerrar el panel';b.setAttribute('aria-expanded',!x);b.setAttribute('aria-label',t);b.title=t};
   const sal=$('salas');for(const o of $('sala').options){if(!o.value)continue;const b=el('button','',o.textContent);b.dataset.v=o.value;b.onclick=()=>{hoja('');elige('sala',o.value)};sal.append(b)}
   // fotos con nombre a partir de una lista; lo que va en un grupo aparte (crear, cambiar nombre, eliminar) son acciones
   function fotos(id,caja,foto){const q=$(id),f=[],a=[];for(const o of q.options){if(!o.value)continue;if(o.parentElement.tagName==='OPTGROUP'){const b=el('button','',o.textContent.replace('…',''));b.onclick=()=>elige(id,o.value);a.push(b);continue}
