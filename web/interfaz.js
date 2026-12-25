@@ -3,7 +3,7 @@ export function iniciaInterfaz(c){const{$,st,D}=c,app=$('app'),el=(t,k,x)=>{cons
   const elige=(id,v)=>{const q=$(id);q.value=v;q.dispatchEvent(new Event('change',{bubbles:true}))};
   function hoja(h){if(h&&st.mide)$('mfin').click();app.dataset.hoja=h||'';for(const b of document.querySelectorAll('[data-hoja-de]'))b.setAttribute('aria-expanded',b.dataset.hojaDe===h);if(h)$('panel').scrollTop=0;c.pinta()}
   for(const b of document.querySelectorAll('[data-hoja-de]'))b.onclick=()=>hoja(app.dataset.hoja===b.dataset.hojaDe?'':b.dataset.hojaDe);
-  $('cierra').onclick=()=>hoja('');addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))hoja('')});
+  $('cierra').onclick=$('cierrasol').onclick=()=>hoja('');addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))hoja('')});
   // en el ordenador el panel se puede cerrar para ver la casa entera
   $('lado').onclick=()=>{const x=app.classList.toggle('cerrado'),b=$('lado'),t=x?'Abrir el panel':'Cerrar el panel';b.setAttribute('aria-expanded',!x);b.setAttribute('aria-label',t);b.title=t};
   const sal=$('salas');for(const o of $('sala').options){if(!o.value)continue;const b=el('button','',o.textContent);b.dataset.v=o.value;b.onclick=()=>{hoja('');elige('sala',o.value)};sal.append(b)}
@@ -17,4 +17,7 @@ export function iniciaInterfaz(c){const{$,st,D}=c,app=$('app'),el=(t,k,x)=>{cons
     for(const b of sal.children)b.setAttribute('aria-current',!st.maqueta&&b.dataset.v===s);
     const k=JSON.stringify([s,vs.innerHTML,vs.value,$('tema').innerHTML,$('tema').value]);if(k===antes)return;antes=k;
     fotos('version','versiones',id=>c.foto(s,id));fotos('tema','temas',id=>c.fotoTema(id));$('mezcla').hidden=$('tema').value!==''}
-  return{pinta,hoja}}
+  // recorrido del sol en el dia: altura (y) segun la hora (x)
+  let dA='';function arco(est,h,sol,a,b){const X=t=>(t-5)/18.5*320,Y=v=>70-v*.80;if(dA!==est){dA=est;let d='';for(let t=5;t<=23.5;t+=.25)d+=(d?'L':'M')+X(t).toFixed(1)+' '+Math.min(91,Y(sol(est,t).alt)).toFixed(1);$('arcop').setAttribute('d',d)}
+    const v=sol(est,h).alt;$('arcod').setAttribute('cx',X(h));$('arcod').setAttribute('cy',Math.min(88,Y(v)));$('arcod').style.fill=v>8?'#e0992f':v>-1?'#d9622b':'#4d6a86';$('arcoc').style.fill=v>8?'#a9c6d8':v>-1?'#e3b79a':v>-10?'#8593ab':'#3c4a60'}
+  return{pinta,hoja,arco}}

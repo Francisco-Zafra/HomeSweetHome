@@ -60,7 +60,8 @@ static float trace(V o,V d,float tm,Hit*h,unsigned*sd){float ix=1/(fabsf(d.x)<1e
   do{if(!sp)return tr;cur=st[--sp];}while(ts[sp]>=tm);}}
 static int night;static V SD,SE;
 static V sky(V d){if(night){if(d.y<0)return v(.030,.030,.036);float k=1-d.y;k*=k;k*=k;return ad(v(.09,.13,.24),ml(v(.36,.20,.13),k*(d.x<0?1.f:.6f)));}
- if(d.y<0)return v(.62,.60,.50);float k=1-d.y;k=k*k*k;V c=ad(ml(v(.72,1.0,1.45),1-k*.6f),ml(v(1.7,1.65,1.5),k*.75f));float s=ma(0,dt(d,SD));s*=s;s*=s;s=s*s*s;return ml(ad(c,ml(v(1.8,1.6,1.2),s)),2.1f);}
+ // de dia solo cuenta el cielo: el sol va aparte (volumen y sombras en vivo) y el suelo de fuera esta en sombra
+ if(d.y<0)return v(.45,.45,.42);float k=1-d.y;k=k*k*k;return ml(ad(ml(v(.72,1.0,1.45),1-k*.6f),ml(v(1.7,1.65,1.5),k*.75f)),2.1f);}
 IN void onb(V n,V*a,V*b){*a=fabsf(n.x)>.6f?v(0,1,0):v(1,0,0);*a=nz(cr(*a,n));*b=cr(n,*a);}
 EX(mem) void*mem(int n){return malloc(n);}EX(lib) void lib(void*p){free(p);}
 EX(escena) void escena(V*p,V*n,float*l,int*f,int*fm,int ntr,float*mt,float*lz,int nlz,float*wn,int nwn,int e0,int e1){P=p;Nn=n;Lu=l;F=f;Fm=fm;nt=ntr;Mt=(void*)mt;li=(void*)lz;nl=nlz;wi=(void*)wn;nw=nwn;ro0=e0;ro1=e1;
@@ -76,7 +77,7 @@ static int W,H,RM;static long NN;static V*tp,*tn,*Ed,*Ei,*Dr,*E2;static int*ti;s
 EX(ptr) void*ptr(int k){return k==0?(void*)Ed:k==1?(void*)Ei:k==2?(void*)Dr:k==3?(void*)bad:k==4?(void*)E2:0;}
 EX(sala) int sala(int r,int w,int h,int noche,float*pt,int np){RM=r;W=w;H=h;night=noche;NN=(long)W*H;free(tp);free(tn);free(ti);free(Ed);free(Ei);free(E2);free(Dr);free(bad);
  tp=calloc(NN,12);tn=calloc(NN,12);ti=malloc(NN*4);Ed=calloc(NN,12);Ei=calloc(NN,12);E2=calloc(NN,12);Dr=calloc(NN,12);bad=calloc(NN,1);float*td=malloc(NN*4);for(long i=0;i<NN;i++){ti[i]=-1;td[i]=9;}
- SD=nz(v(.80f,.50f,.36f));SE=night?v(0,0,0):v(11.5f,10.f,8.2f);
+ SD=nz(v(.80f,.50f,.36f));SE=v(0,0,0);
  for(int i=0;i<nt;i++){if(Fm[2*i+1]!=r)continue;int*f=F+3*i;if(Lu[2*f[0]]==0&&Lu[2*f[0]+1]==0&&Lu[2*f[1]]==0)continue;float a[2]={Lu[2*f[0]]*W,Lu[2*f[0]+1]*H},b[2]={Lu[2*f[1]]*W,Lu[2*f[1]+1]*H},d[2]={Lu[2*f[2]]*W,Lu[2*f[2]+1]*H};
   float x0=mi(a[0],mi(b[0],d[0])),x1=ma(a[0],ma(b[0],d[0])),y0=mi(a[1],mi(b[1],d[1])),y1=ma(a[1],ma(b[1],d[1]));float D=(b[0]-a[0])*(d[1]-a[1])-(d[0]-a[0])*(b[1]-a[1]);if(fabsf(D)<1e-9f)continue;
   for(int y=ma(0,floorf(y0-1.2f));y<=y1+1.2f&&y<H;y++)for(int x=ma(0,floorf(x0-1.2f));x<=x1+1.2f&&x<W;x++){float px=x+.5f,py=y+.5f;float w1=((px-a[0])*(d[1]-a[1])-(d[0]-a[0])*(py-a[1]))/D,w2=((b[0]-a[0])*(py-a[1])-(px-a[0])*(b[1]-a[1]))/D,w0=1-w1-w2,ds=0;
@@ -88,10 +89,13 @@ EX(sala) int sala(int r,int w,int h,int noche,float*pt,int np){RM=r;W=w;H=h;nigh
 EX(directa) void directa(int ya,int yb,int nsol,int M){int outd=RM==ro0||RM==ro1;
  for(int y=ya;y<yb;y++)for(int x=0;x<W;x++){long k=(long)y*W+x;Ed[k]=Dr[k]=v(0,0,0);if(ti[k]==-1)continue;unsigned s=(k*2654435761u)^0x9e3779b9u;s|=1;for(int i=0;i<4;i++)rn(&s);
   int two=ti[k]==-2||Mt[Fm[2*ti[k]]][5]>0;for(int sd=0;sd<=two;sd++){V n=sd?ml(tn[k],-1):tn[k];V p=ad(tp[k],ml(n,.0025f));V E=v(0,0,0),Q=v(0,0,0);
-   float cs=dt(n,SD);if(!night&&cs>0){V a,b;onb(SD,&a,&b);float vis=0;float h0=6.283f*rf(&s);for(int i=0;i<nsol;i++){float r=.011f*sqrtf((i+rf(&s))/nsol),h=h0+2.39996f*i;V d=nz(ad(SD,ad(ml(a,r*cosf(h)),ml(b,r*sinf(h)))));vis+=trace(p,d,1e9,0,&s);if(i==5&&(vis==0||vis==6)){vis*=nsol/6.f;break;}}vis/=nsol;if(vis>0){V e=ml(SE,cs*vis);E=ad(E,e);Q=ad(Q,ml(SD,lum(e)));}}
-   if(!outd){float w[32],sum=0;for(int i=0;i<nw;i++){float*q=wi[i];float cx=q[0]==0?q[1]:(q[3]+q[4])/2,cz=q[0]==0?(q[3]+q[4])/2:q[1],cy=(q[5]+q[6])/2;V d=sb(v(cx,cy,cz),p);float dn=(q[0]==0?d.x:d.z)*q[2];if(dn<=0){w[i]=0;continue;}float r2=dt(d,d)+.3f,A=(q[4]-q[3])*(q[6]-q[5]);w[i]=A*(dn+.05f)/(r2*sqrtf(r2))*(ma(0,dt(n,d))/sqrtf(r2)+.25f);if(r2>90)w[i]*=.3f;sum+=w[i];}
+   float cs=dt(n,SD);if(SE.x>0&&cs>0){V a,b;onb(SD,&a,&b);float vis=0;float h0=6.283f*rf(&s);for(int i=0;i<nsol;i++){float r=.011f*sqrtf((i+rf(&s))/nsol),h=h0+2.39996f*i;V d=nz(ad(SD,ad(ml(a,r*cosf(h)),ml(b,r*sinf(h)))));vis+=trace(p,d,1e9,0,&s);if(i==5&&(vis==0||vis==6)){vis*=nsol/6.f;break;}}vis/=nsol;if(vis>0){V e=ml(SE,cs*vis);E=ad(E,e);Q=ad(Q,ml(SD,lum(e)));}}
+   // las jambas quedan fuera del cristal: ven el cielo directamente
+   int jam=0;if(!outd&&!night)for(int i=0;i<nw&&!jam;i++){float*q=wi[i];float a=q[0]==0?p.z:p.x,g=((q[0]==0?p.x:p.z)-q[1])*q[2];jam=a>q[3]-.12f&&a<q[4]+.12f&&p.y>q[5]-.12f&&p.y<q[6]+.12f&&g>-.32f&&g<.12f;}
+   if(jam){V a,b;onb(n,&a,&b);for(int i=0;i<2*M;i++){float u=(i+rf(&s))/(2*M),h=6.2831853f*rf(&s),r=sqrtf(u);V d=nz(ad(ad(ml(a,r*cosf(h)),ml(b,r*sinf(h))),ml(n,sqrtf(1-u))));float t=trace(p,d,1e9,0,&s);if(t<=0)continue;V e=ml(sky(d),t*3.14159f*.9f/(2*M));E=ad(E,e);Q=ad(Q,ml(d,lum(e)));}}
+   if(!outd&&!jam){float w[32],sum=0;for(int i=0;i<nw;i++){float*q=wi[i];float cx=q[0]==0?q[1]:(q[3]+q[4])/2,cz=q[0]==0?(q[3]+q[4])/2:q[1],cy=(q[5]+q[6])/2;V d=sb(v(cx,cy,cz),p);float dn=(q[0]==0?d.x:d.z)*q[2];if(dn<=0){w[i]=0;continue;}float r2=dt(d,d)+.3f,A=(q[4]-q[3])*(q[6]-q[5]);w[i]=A*(dn+.05f)/(r2*sqrtf(r2))*(ma(0,dt(n,d))/sqrtf(r2)+.25f);if(r2>90)w[i]*=.3f;sum+=w[i];}
     if(sum>1e-5f){for(int i=0;i<M;i++){float u=(i+rf(&s))/M*sum;int j=0;while(j<nw-1&&u>=w[j]){u-=w[j];j++;}if(w[j]<=0)continue;float*q=wi[j];float s1=q[3]+(q[4]-q[3])*rf(&s),y1=q[5]+(q[6]-q[5])*rf(&s);V d=sb(q[0]==0?v(q[1],y1,s1):v(s1,y1,q[1]),p);float r2=dt(d,d),r=sqrtf(r2);d=ml(d,1/r);float cn=dt(n,d),cw=(q[0]==0?d.x:d.z)*q[2];if(cn<=0||cw<=0)continue;float t=trace(p,d,1e9,0,&s);if(t<=0)continue;V e=ml(sky(d),t*cn*cw/ma(r2,.02f)*(q[4]-q[3])*(q[6]-q[5])*sum/w[j]/M*.88f);float l=lum(e);if(l>1.2f)e=ml(e,1.2f/l);E=ad(E,e);Q=ad(Q,ml(d,lum(e)));}}}
-   {float w[400],sum=0;for(int i=0;i<nl;i++){float*q=li[i];w[i]=0;if(!night&&q[9]==0)continue;V d=sb(v(q[0],q[1],q[2]),p);float r2=dt(d,d)+.02f,cn=dt(n,d)/sqrtf(r2);if(r2>50||cn<-.05f)continue;w[i]=q[7]*(cn+.12f)/r2;if(q[8]>0)w[i]*=ma(.06f,d.y/sqrtf(r2));sum+=w[i];}
+   {float w[400],sum=0;for(int i=0;i<nl;i++){float*q=li[i];w[i]=0;if(!night)continue;V d=sb(v(q[0],q[1],q[2]),p);float r2=dt(d,d)+.02f,cn=dt(n,d)/sqrtf(r2);if(r2>50||cn<-.05f)continue;w[i]=q[7]*(cn+.12f)/r2;if(q[8]>0)w[i]*=ma(.06f,d.y/sqrtf(r2));sum+=w[i];}
     if(sum>1e-4f){for(int i=0;i<M;i++){float u=(i+rf(&s))/M*sum;int j=0;while(j<nl-1&&u>=w[j]){u-=w[j];j++;}if(w[j]<=0)continue;float*q=li[j];V o;float rr=q[3];V rv;do{rv=v(2*rf(&s)-1,2*rf(&s)-1,2*rf(&s)-1);}while(dt(rv,rv)>1);if(q[8]>0)rv.y=0;o=ad(v(q[0],q[1],q[2]),ml(rv,rr));V d=sb(o,p);float r2=dt(d,d),r=sqrtf(r2);d=ml(d,1/r);float cn=dt(n,d);if(cn<=0)continue;float I=q[7]*(night?1.f:.62f);if(q[8]>0){float t=(d.y-.30f)/.62f;t=ma(0,mi(1,t));I*=1.7f*t*t*(3-2*t)+.02f;}float t=trace(p,d,r-.045f,0,&s);if(t<=0)continue;V e=ml(night||q[6]>q[4]*.9f?v(q[4],q[5],q[6]):v(1.f,.88f,.74f),I*t*cn/ma(r2,.012f)*sum/w[j]/M);float l=lum(e);if(l>2)e=ml(e,2/l);E=ad(E,e);Q=ad(Q,ml(d,lum(e)));}}}
    float wt=two?(ti[k]==-2?.5f:(sd?.3f:.7f)):1;Ed[k]=ad(Ed[k],ml(E,wt));Dr[k]=ad(Dr[k],ml(Q,wt));}}}
 IN V luzEn(const Hit*H1){int*f=F+3*H1->id,rm=Fm[2*H1->id+1];float w1=H1->u,w2=H1->v,w0=1-w1-w2,a=w0*Lu[2*f[0]]+w1*Lu[2*f[1]]+w2*Lu[2*f[2]],b=w0*Lu[2*f[0]+1]+w1*Lu[2*f[1]+1]+w2*Lu[2*f[2]+1];
@@ -124,3 +128,15 @@ EX(acaba) void acaba(unsigned char*out,unsigned char*dir,float*st){double g[4]={
  free(ok);}
 // luminancia media que se ve desde un punto (para la exposicion)
 EX(mide) float mide(float x,float y,float z){V o=v(x,y,z);double g=0;int c=0;unsigned s=77;for(int i=0;i<6000;i++){float h=6.2831853f*rf(&s),e=(rf(&s)*2-1)*.62f;float r=sqrtf(1-e*e);Hit h1;trace(o,v(r*cosf(h),e,r*sinf(h)),1e9,&h1,&s);if(h1.id<0)continue;int mt=Fm[2*h1.id];V l=mm(luzEn(&h1),v(Mt[mt][0],Mt[mt][1],Mt[mt][2]));g+=logf(1e-4f+(.2126f*l.x+.7152f*l.y+.0722f*l.z)/3.14159f);c++;}return c?expf(g/c):.1f;}
+
+// ---- rebote del sol. Desde cada punto se lanzan N caminos de hasta 4 choques y en cada choque se mira si le da cada uno de los soles.
+// so: x y z por sol. out: por punto y sol, [r g b] radiancia media y [x y z] su direccion dominante (en luminancia). ok: 0 si el punto cae dentro de algo
+EX(volumen) void volumen(float*pt,int np,float*so,int ns,int N,float*out,unsigned char*ok){
+ for(int q=0;q<np;q++){V p=v(pt[3*q],pt[3*q+1],pt[3*q+2]);float*o=out+6*ns*q;for(int i=0;i<6*ns;i++)o[i]=0;unsigned s=(q*2654435761u)^0x7f4a7c15u;s|=1;for(int i=0;i<4;i++)rn(&s);int bk=0;float g0=rf(&s);
+  for(int i=0;i<N;i++){float y=1-2*(i+rf(&s))/N,r=sqrtf(ma(0,1-y*y)),h=6.2831853f*(i*.61803399f+g0);V d0=v(r*cosf(h),y,r*sinf(h)),d=d0,x=p,th=v(1,1,1);
+   for(int b=0;b<4;b++){Hit h1;trace(x,d,1e9,&h1,&s);if(h1.id<0){if(d.y<0)for(int k=0;k<ns;k++){float e=ma(0,so[3*k+1])*.24f/3.14159f;V c=ml(th,e);float*w=o+6*k;w[0]+=c.x;w[1]+=c.y;w[2]+=c.z;float l=lum(c);w[3]+=l*d0.x;w[4]+=l*d0.y;w[5]+=l*d0.z;}break;}
+    int mt=Fm[2*h1.id],*f=F+3*h1.id;if(h1.det<0&&Mt[mt][5]==0){if(b==0)bk++;break;}
+    float w1=h1.u,w2=h1.v,w0=1-w1-w2;V n=nz(ad(ad(ml(Nn[f[0]],w0),ml(Nn[f[1]],w1)),ml(Nn[f[2]],w2)));if(dt(n,d)>0)n=ml(n,-1);x=ad(ad(x,ml(d,h1.t)),ml(n,.004f));th=mm(th,v(Mt[mt][0],Mt[mt][1],Mt[mt][2]));
+    for(int k=0;k<ns;k++){V S=v(so[3*k],so[3*k+1],so[3*k+2]);float cs=dt(n,S);if(cs<=.01f)continue;float t=trace(x,S,1e9,0,&s);if(t<=0)continue;V c=ml(th,cs*t/3.14159f);float*w=o+6*k;w[0]+=c.x;w[1]+=c.y;w[2]+=c.z;float l=lum(c);w[3]+=l*d0.x;w[4]+=l*d0.y;w[5]+=l*d0.z;}
+    if(b==3)break;V a,c;onb(n,&a,&c);float u=rf(&s),z=6.2831853f*rf(&s),rr=sqrtf(u);d=nz(ad(ad(ml(a,rr*cosf(z)),ml(c,rr*sinf(z))),ml(n,sqrtf(1-u))));}}
+  ok[q]=bk<N*.22f;for(int i=0;i<6*ns;i++)o[i]/=N;}}

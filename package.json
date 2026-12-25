@@ -10,6 +10,7 @@
   "casa": "node fuente/servidor.mjs",
   "generar": "node fuente/generar.mjs",
   "luz": "node fuente/hornear.mjs",
+  "soles": "node fuente/soles.mjs",
   "compilar-luz": "python -m ziglang cc -target wasm32-wasi -mexec-model=reactor -O3 -ffast-math -msimd128 -s -Wl,--max-memory=2147483648 -Wl,-z,stack-size=1048576 -o web/luz.wasm fuente/luz.c"
  },
  "keywords": [],

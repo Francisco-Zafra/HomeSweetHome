@@ -13,6 +13,7 @@ const OP={
  filtro({c,a,b,sg}){X.filtro(c,a,b,sg);return{E:lee(4,a,b)}},
  pon({c,d}){U8().set(new Uint8Array(d.buffer,d.byteOffset,d.byteLength),X.ptr(c)>>>0);return{}},
  mide({p}){return X.mide(...p)},
+ volumen({pts,soles,N}){const np=pts.length/3,ns=soles.length/3,a=sube(pts),b=sube(soles),o=X.mem(np*ns*24)>>>0,k=X.mem(np)>>>0;X.volumen(a,np,b,ns,N,o,k);const r={v:new Float32Array(m.buffer,o,np*ns*6).slice(),ok:U8().slice(k,k+np)};for(const q of[a,b,o,k])X.lib(q);return r},
  acaba(){const a=X.mem(W*H*4)>>>0,b=X.mem((W>>1)*(H>>1)*4)>>>0,s=X.mem(20)>>>0;X.acaba(a,b,s);const r={luz:U8().slice(a,a+W*H*4),dir:U8().slice(b,b+(W>>1)*(H>>1)*4)};const f=new Float32Array(m.buffer,s,5);r.ex=[f[0],f[1],f[2],f[3]].map(v=>+v.toFixed(4));r.rg=+f[4].toFixed(4);X.lib(a);X.lib(b);X.lib(s);return r}};
 const trata=async d=>{try{puerto.postMessage(await OP[d.op](d))}catch(e){puerto.postMessage({error:String(e?.message||e)})}};
 let cad=Promise.resolve();const llega=d=>{cad=cad.then(()=>trata(d))};if(nodo)puerto.on('message',llega);else self.onmessage=e=>llega(e.data);

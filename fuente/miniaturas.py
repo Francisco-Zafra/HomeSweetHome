@@ -10,7 +10,7 @@ sv=subprocess.Popen(['node',str(aqui/'servidor.mjs')],env={**os.environ,'SIN_ABR
 try:
  with sync_playwright() as p:
   b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);g=b.new_page(viewport=dict(width=1300,height=800))
-  g.route('**/fonts.g*/**',lambda q:q.abort());g.goto('http://localhost:8137/');g.wait_for_function('window.casa&&!document.getElementById("carga")',timeout=300000);g.evaluate('casa.rd.setAnimationLoop(null)')
+  g.route('**/fonts.g*/**',lambda q:q.abort());g.goto('http://localhost:8137/');g.wait_for_function('window.casa&&!document.getElementById("carga")',timeout=300000);g.evaluate("casa.rd.setAnimationLoop(null);Object.assign(casa.st,{est:'verano',hora:10,lamp:'auto'})");g.evaluate('casa.cambiaLuz()');g.wait_for_timeout(1500)
   ks=[k for k in g.evaluate('Object.keys(casa.D.geo)') if k!='patio'];ks=[k for k in ks if not sys.argv[1:] or k.split('-')[0] in sys.argv[1:]];ks.sort(key=lambda k:'cuento' in k)
   for k in ks:
     s,_,t=k.partition('-');t=t or 'estandar';v=VISTAS_CLAVE.get(k,VISTAS[s])

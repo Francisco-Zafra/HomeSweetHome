@@ -16,7 +16,7 @@ async function grupo(D,V,luz,ver,tema,salas,propia,{borrador,luces}){const usa=O
     const eq=new Equipo(n,()=>{const w=new Worker(new URL('../web/luz-worker.js',import.meta.url));return{envia:m=>w.postMessage(m),alRecibir:f=>w.on('message',f),cierra:()=>w.terminate()}});await eq.prepara(wasm,E,vec);
     // la primera vez, una vuelta rapida para que cada sala reciba la luz de sus vecinas
     const vueltas=vec.filter(Boolean).length<D.salas.length?[CALIDAD.borrador,CALIDAD[borrador?'borrador':'final']]:[CALIDAD[borrador?'borrador':'final']];
-    for(const q of vueltas)for(const s of(q===vueltas.at(-1)?salas:D.salas)){const t=Date.now(),si=D.salas.indexOf(s),r=await eq.sala(E,si,geos[s].W,geos[s].H,l==='noche',E.hojas[s],q,FOCO[s]);
+    for(const q of vueltas)for(const s of(q===vueltas.at(-1)?salas:D.salas)){const t=Date.now(),si=D.salas.indexOf(s),r=await eq.sala(E,si,geos[s].W,geos[s].H,l==='noche',E.hojas[s],q.esc===1&&l==='dia'?{...q,M:110,sg:.4}:q,FOCO[s]);// la luz del cielo es suave: mas muestras y mas filtro
       await eq.vecina(si,{...reduce(r.luz,r.w,r.h),rg:r.rg});if(q!==vueltas.at(-1))continue;
       const raw=(b,w,h)=>sharp(Buffer.from(b),{raw:{width:w,height:h,channels:4}}).removeAlpha();await raw(r.luz,r.w,r.h).webp({quality:95,effort:4}).toFile(path.join(DAT,'luz',clave(s)+'_'+l+'.webp'));await raw(r.dir,r.w>>1,r.h>>1).webp({quality:84}).toFile(path.join(DAT,'luz',clave(s)+'_'+l+'_dir.webp'));
       (luz[clave(s)]??={})[l]={rg:r.rg,ex:r.ex,med:+r.med.toFixed(4)};fs.writeFileSync(path.join(DAT,'luz.json'),JSON.stringify(luz));console.log(`luz ${l} · ${clave(s)}: ${((Date.now()-t)/1000).toFixed(1)} s`)}

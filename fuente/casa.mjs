@@ -654,10 +654,11 @@ room='terraza';
   const sh=new T.Shape(tp.map(p=>new T.Vector2(p[0],-p[1])));let g=new T.ShapeGeometry(sh);g.rotateX(-pi/2);add(g,'concrete',{fix:1});
   g=new T.ShapeGeometry(sh);g.rotateX(-pi/2);{const ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}}g.deleteAttribute('normal');g.translate(0,2.62,0);g.computeVertexNormals();add(g,'fachada',{fix:1,dens:.6});
   const F=(p,q,y0=-.0,y1=2.62)=>face(p,q,'fachada','terraza',y0,y1);
-  F([18.40,2.70],[18.40,-1.13]);F([16.43,2.70],[18.40,2.70]);F([16.43,8.05],[16.43,2.70]);F([18.42,8.05],[16.43,8.05]);F([18.42,7.25],[18.42,8.05]);F([19.45,7.25],[18.42,7.25]);F([18.40,-1.13],[19.45,-1.13]);
+  F([18.40,2.70],[18.40,-1.13]);F([16.43,2.70],[18.40,2.70]);F([16.43,8.05],[16.43,2.70]);F([18.42,8.05],[16.43,8.05]);F([18.42,7.25],[18.42,8.05]);walls.push([18.40,-1.13,19.45,-1.13]);// los dos extremos del saliente son antepecho, no muro
   // antepecho blanco macizo, como en la fachada
   box(19.45,-.3,-1.25,19.62,1.02,7.37,'fachada',{plain:1});box(19.42,1.02,-1.25,19.65,1.05,7.37,'fachada');walls.push([19.45,-1.13,19.45,7.25]);box(18.42,-.3,7.25,19.45,1.02,7.40,'fachada',{plain:1});walls.push([18.42,7.25,19.45,7.25]);
-  box(19.45,2.62,-1.25,19.62,3.6,7.37,'fachada',{plain:1});
+  box(18.40,-.3,-1.25,19.45,1.02,-1.13,'fachada',{plain:1});box(18.38,1.02,-1.28,19.65,1.05,-1.10,'fachada');box(18.40,1.02,7.22,19.65,1.05,7.43,'fachada');
+  box(19.45,2.62,-1.25,19.62,3.6,7.40,'fachada',{plain:1});for(const[a,b]of[[-1.25,-1.13],[7.25,7.40]])box(18.40,2.62,a,19.45,3.6,b,'fachada',{plain:1});
   const sofaT=()=>at(16.68,0,5.88,pi/2,()=>{const w=2.0;box(-w/2,.20,.02,w/2,.27,.84,'roble',{r:.008});for(const a of[-w/2+.05,w/2-.05])for(const c of[.06,.80])box(a-.03,0,c-.03,a+.03,.27,c+.03,'roble',{r:.005,grain:1});for(const s of[-1,1]){box(s*(w/2-.03)-.03,.27,.02,s*(w/2-.03)+.03,.58,.08,'roble',{r:.005,grain:1});box(s*(w/2-.03)-.03,.27,.78,s*(w/2-.03)+.03,.58,.84,'roble',{r:.005,grain:1});box(s*(w/2-.03)-.045,.58,.0,s*(w/2-.03)+.045,.61,.86,'roble',{r:.008})}box(-w/2+.06,.27,.02,w/2-.06,.72,.05,'roble',{r:.006});
    for(let i=0;i<3;i++){const a=-w/2+.08+i*(w-.16)/3,c=a+(w-.16)/3-.006;sbox(a,.27,.08,c,.42,.84,'tcrema',{r:.05,puff:[0,.018,0],step:.07});atE((a+c)/2,.62,.15,-.16,0,0,()=>sbox(-(c-a)/2+.01,-.20,-.06,(c-a)/2-.01,.20,.06,'tcrema',{r:.05,puff:[0,0,.02],step:.07}))}cushion(-.70,.63,.32,-.3,.3,.05,.42,.42,.15,'burdeos');cushion(.68,.63,.32,-.3,-.3,-.05,.42,.42,.15,'tazul');drape(.12,.46,[[.02,.45],[.03,.76],[.10,.80],[.22,.62],[.32,.46],[.60,.455],[.86,.43],[.87,.24]],'mantaC',{wr:.007,fl:1});solid(-w/2,0,w/2,.86)});
   const mesaT=()=>at(18.12,0,5.88,0,()=>{box(-.28,.34,-.56,.28,.38,.56,'roble',{r:.008});for(const a of[-.22,.22])for(const c of[-.5,.5])box(a-.025,0,c-.025,a+.025,.34,c+.025,'roble',{r:.005,grain:1});candle(0,.38,-.28,.05,.12);bowl(.02,.38,.05,.12,.07,'ceramica');stack(0,.38,.36,2);solid(-.28,-.56,.28,.56)});
@@ -673,9 +674,11 @@ room='terraza';
   sph(16.0+.7,0.9,-5,.01,'fachada',{seg:4,hs:3,dens:.1});cyl(17.4,2.585,4.2,.09,.035,'lacado',{dens:.5});cyl(17.4,2.58,4.2,.07,.006,'foco',{dens:.3});L(17.4,2.55,4.2,.06,WARM,1.6,{cone:1});cyl(17.4,2.585,6.6,.09,.035,'lacado',{dens:.5});cyl(17.4,2.58,6.6,.07,.006,'foco',{dens:.3});L(17.4,2.55,6.6,.06,WARM,1.6,{cone:1});
 }
 room='patio';
-{ const F=(p,q)=>{const w=walls.length;face(p,q,'patio','patio',-5,5);walls.length=w};const S=out.length;
-  F([-3.6,4.31],[7.40,4.31]);F([7.40,4.31],[7.40,8.2]);F([7.40,8.2],[-3.6,8.2]);F([-3.6,8.2],[-3.6,4.31]);for(let i=S;i<out.length;i++)out[i].dens=.35;
-  box(-3.6,-5.2,4.31,7.4,-5,8.2,'concrete',{plain:1,dens:.2});box(-.33,-.16,-1.7,18.4,-.035,4.31,'negro',{plain:1,dens:.05});box(7.4,-.16,4.31,18.4,-.035,8.3,'negro',{plain:1,dens:.05})}
+// lado de atras: la fachada baja hasta el patio del edificio y por delante esta abierto (calle de los vecinos, tejados y mar)
+{ const F=(p,q)=>{const w=walls.length;face(p,q,'patio','patio',-9.5,9.3);walls.length=w};const S=out.length;
+  F([-24,4.31],[-3.9,4.31]);F([-3.9,4.31],[-3.9,2.93]);F([-3.9,2.93],[-.33,2.93]);F([-.33,2.93],[-.33,4.31]);F([-.33,4.31],[7.40,4.31]);F([7.40,4.31],[7.40,8.2]);for(let i=S;i<out.length;i++)out[i].dens=.16;
+  box(-24,-9.7,2.93,7.4,-9.5,8.2,'concrete',{plain:1,dens:.12});box(-24,-9.5,8.2,7.4,-7.0,8.4,'patio',{plain:1,dens:.12});
+  box(-.33,-.16,-1.7,18.4,-.035,4.31,'negro',{plain:1,dens:.05});box(7.4,-.16,4.31,18.4,-.035,8.3,'negro',{plain:1,dens:.05})}
 const KIT=Object.assign(kit(),{walls,lights,out,pic,vase,bowl,books,stack,branches,vines,curtain,rail,leg,drawers,chair,bed,night,rug,organic,plantPot,plaf,quadJ,sofaF,sofaL,cojinesL,lampT,drape,mug,candle,openBook,foto,basket,shoes,slippers,coat,herb,pot,gchair,vanity,wc,shower,towels,basketLow,spot,V,TQ,nicho,consola,...PZ,mat:(m)=>M[m]});
 if(CU)CU.amuebla(KIT);
 // ================= muebles que se pueden mover en la web: nombre, sala, caja [x0,z0,x1,z1], altura maxima/minima

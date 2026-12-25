@@ -3,10 +3,12 @@ import * as T from 'three';
 import {abreGeo,mueve,FOCO} from './luz.js';
 import {iniciaMedidas} from './medir.js';
 import {iniciaInterfaz} from './interfaz.js';
+import {iniciaSol,SOLFRAG} from './sol.js';
+import {ESTACIONES,salidaPuesta,textoHora,sol as posSol} from './cielo.js';
 const $=i=>document.getElementById(i),SM=Math.min(1,matchMedia('(prefers-reduced-motion:reduce)').matches?1:0);
 const SUELOS=[['miel','Roble Miel'],['natur','Roble Natur'],['lijado','Roble Lijado']];
 const GC=.05,GX0=-.6,GZ0=-1.9,GW=412,GH=208;
-const st={suelo:'natur',luz:'dia',tele:'piedra',usa:null,maqueta:false,edita:false};
+const st={suelo:'natur',luz:'dia',est:'verano',hora:10,lamp:'auto',tele:'piedra',usa:null,maqueta:false,edita:false};
 const movil=matchMedia('(pointer:coarse)').matches;
 const rd=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
 // curva suave: conserva los medios y dobla las altas luces sin quemar ni virar el color
@@ -14,12 +16,12 @@ T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.
 vec3 cv(vec3 x){return mix(x,.42+.55*(1.-exp(-(x-.42)/.55)),step(.42,x));}
 vec3 CustomToneMapping( vec3 color ) { color*=toneMappingExposure; float l=max(dot(color,vec3(.2126,.7152,.0722)),1e-4); vec3 a=color*(cv(vec3(l)).x/l), b=cv(color); return clamp(mix(b,a,.35),0.,1.); }`);
 rd.toneMapping=T.CustomToneMapping;rd.setClearColor(0xe4ddd0);
-const sc=new T.Scene(),cam=new T.PerspectiveCamera(66,1,.05,400);cam.rotation.order='YXZ';
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(66,1,.05,12000);cam.rotation.order='YXZ';
 let sucio=3;const pinta=()=>{sucio=Math.max(sucio,3)};
 // ---------- carga con progreso real
 let bajado=0,total=18e6;
 async function baja(u){const r=await fetch(u);if(!r.ok)throw Error(u);const rr=r.body.getReader(),c=[];for(;;){const{done,value}=await rr.read();if(done)break;c.push(value);bajado+=value.length;if($('cb'))$('cb').style.setProperty('--p',Math.min(.97,bajado/total))}return new Blob(c)}
-const TX={};function tex(n,srgb=true){const k=n;if(TX[k])return TX[k];const t=new T.Texture();t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=Math.min(8,rd.capabilities.getMaxAnisotropy());t.listo=new Promise((ok,no)=>{const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;pinta();ok()};im.onerror=no;im.src='tex/'+n+'.jpg'});return TX[k]=t}
+const NEGRO=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);NEGRO.needsUpdate=true;let SO;const TX={};function tex(n,srgb=true){const k=n;if(TX[k])return TX[k];const t=new T.Texture();t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.anisotropy=Math.min(8,rd.capabilities.getMaxAnisotropy());t.listo=new Promise((ok,no)=>{const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;pinta();ok()};im.onerror=no;im.src='tex/'+n+'.jpg'});return TX[k]=t}
 const texDatos=im=>{const t=new T.Texture(im);t.flipY=false;t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t};
 async function datoTex(n){const b=await baja('data/'+n+'.webp'),url=URL.createObjectURL(b),im=new Image();im.src=url;await im.decode();return texDatos(im)}
 // ---------- material: irradiancia precalculada + direccion dominante + reflejo de la propia habitacion
@@ -31,52 +33,60 @@ function mat(id,room,D){const d=D.M[id],m=new T.MeshStandardMaterial({color:d.co
   if(d.glass){const g=new T.MeshBasicMaterial({color:'#dfeae6',transparent:true,opacity:.10,depthWrite:false});return g}
   const nm=d.floor?'suelo_'+st.suelo:d.tex;if(nm)m.map=tex(nm);
   if(d.n){m.normalMap=tex(d.n,false);const s=d.ns??.5;m.normalScale.set(s,s);if(d.nsz===0)m.normalMap=null}
-  if(id==='pantallaL')m.color.multiplyScalar(.7);if(d.scr){m.emissiveMap=m.map;m.color.set('#333')}m.lightMap=LZ[st.luz][room].e;m.lightMap.channel=1;m.userData={id,room,d};
+  if(id==='pantallaL')m.color.multiplyScalar(.7);if(d.scr){m.emissiveMap=m.map;m.color.set('#333')}m.lightMap=LZ.dia[room].e;m.lightMap.channel=1;m.userData={id,room,d};
   const P=D.rooms[room]?.poly,b=P?[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))]:[16.4,-1.2,60,8.1];
-  const u={uMin:{value:new T.Vector3(b[0]-.02,-.02,b[1]-.02)},uMax:{value:new T.Vector3(b[2]+.02,room in D.rooms?2.52:12,b[3]+.02)},uProbe:{value:new T.Vector3(...sonda(room))},uNs:{value:d.nsz&&d.s?d.s[0]/d.nsz:1},uRng:{value:4},uDir:{value:null},uExt:{value:room==='terraza'||room==='patio'?1:0}};m.userData.u=u;
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,uni,u);
+  const u={uMin:{value:new T.Vector3(b[0]-.02,-.02,b[1]-.02)},uMax:{value:new T.Vector3(b[2]+.02,room in D.rooms?2.52:12,b[3]+.02)},uProbe:{value:new T.Vector3(...sonda(room))},uNs:{value:d.nsz&&d.s?d.s[0]/d.nsz:1},uRng:{value:4},uDir:{value:null},uExt:{value:room==='terraza'||room==='patio'?1:0},uLmN:{value:NEGRO},uDirN:{value:NEGRO},uRngN:{value:0},uLamp:{value:0},uMedC:{value:1},uVa:{value:null},uVb:{value:null},uVlo:{value:null},uVhi:{value:null}};{const v=SO.volumen(room==='patio'?'terraza':room);u.uVa.value=v.a;u.uVb.value=v.b;u.uVlo.value=v.lo;u.uVhi.value=v.hi}m.userData.u=u;
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,uni,SO.uni,u);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vNW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=position;vNW=normal;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vNW;uniform vec3 uMin,uMax,uProbe,uWB,uTer;uniform sampler2D uDir,uCampo;uniform float uRng,uA,uExt;')
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vNW;uniform vec3 uMin,uMax,uProbe,uWB,uTer;uniform sampler2D uDir,uCampo;uniform float uRng,uA,uExt;\n'+SOLFRAG)
      .replace('#include <envmap_physical_pars_fragment>',refl)
      .replace('#include <lights_fragment_maps>',`
-      vec3 lm=texture2D(lightMap,vLightMapUv).rgb; lm=lm*lm*lm*uRng;
+      vec3 lm=texture2D(lightMap,vLightMapUv).rgb; lm=lm*lm*lm*uRng; float cz=dot(lm,vec3(.3,.59,.11)); lm*=uCie;
       vec3 cp=texture2D(uCampo,(vWP.xz+normalize(vNW).xz*.07-vec2(${GX0},${GZ0}))/vec2(${(GW*GC).toFixed(3)},${(GH*GC).toFixed(3)})).rgb;
-      vec3 kk=uExt>.5?uTer:exp(uA*cp); float oc=clamp(dot(lm,vec3(.33))*(uExt>.5?.6:exp(cp.g)*.95),0.,1.); lm*=uWB*kk;
-      vec3 dd=texture2D(uDir,vLightMapUv).xyz*2.-1.; float dl=length(dd); vec3 dv=normalize((viewMatrix*vec4(dd+1e-5,0.)).xyz);
+      vec3 kk=(uExt>.5?uTer:exp(uA*cp))*uWB;
+      vec3 dd=(texture2D(uDir,vLightMapUv).xyz*2.-1.)*dot(lm,vec3(.33));
+      float lamp=uRngN>0.?max(uLamp,uHall*enHall(vWP)):0.;
+      if(lamp>0.){vec3 l2=texture2D(uLmN,vLightMapUv).rgb; l2=l2*l2*l2*uRngN*lamp; lm+=l2; dd+=(texture2D(uDirN,vLightMapUv).xyz*2.-1.)*dot(l2,vec3(.33));}
+      vec3 nW=normalize(gl_FrontFacing?vNW:-vNW); vec3 pv=clamp((vWP-uVlo)/(uVhi-uVlo),0.,1.).xzy;
+      if(uSolC.x>0.){vec3 a0=texture(uVa,pv).rgb,a1=texture(uVb,pv).rgb; vec3 rb=a0*max(0.,1.+2.*dot(a1,nW))*clamp(pow(cz/uMedC+.02,.30),.42,1.2); lm+=rb; dd+=a1*dot(rb,vec3(.33));}
+      dd/=dot(lm,vec3(.33))+1e-5; float oc=clamp(dot(lm,vec3(.33))*(uExt>.5?.6:exp(cp.g)*.95),0.,1.); lm*=kk;
+      float dl=length(dd); vec3 dv=normalize((viewMatrix*vec4(dd+1e-5,0.)).xyz);
       float ng=dot(nonPerturbedNormal,dv), np=dot(geometryNormal,dv);
       float fl=mix(1.,clamp((max(np,0.)+.35)/(max(ng,0.)+.35),.35,1.8),smoothstep(.1,.75,dl));
+      if(uSolC.x>0.){float nl=dot(nW,uSolD); if(nl>.004){float sh=solEn(vWP,nW,nl); if(sh>0.){IncidentLight solL; solL.direction=normalize((viewMatrix*vec4(uSolD,0.)).xyz); solL.color=uSolC*kk*sh*.86*smoothstep(.004,.06,nl); solL.visible=true; RE_Direct(solL,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}}
       irradiance+=lm*fl;
       #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
-       radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*mix(.25,1.,oc)*uWB*kk;
+       radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*mix(.25,1.,oc)*kk;
       #endif`)};
   m.customProgramCacheKey=()=>'casa';return m}
 const sonda=room=>FOCO[room];
 // ---------- montaje
-let D,mallas=[],espejos=[],tapa,fondo;let dist={};
+let D,mallas=[],espejos=[],tapa;let dist={};
 // ---------- versiones: cada sala tiene las de los temas (estandar, cuento...) y las que se creen en la web
 // V: {versiones:{salon:[{id:'v1',n,tema}]}, dist:{'salon-v1':{Puf:[dx,dz,giro,quitado]}}, temas:[{id,n,usa}]}   LDT: datos de luz por clave
-let V,V0,LDT,local=false;const cl=(s,v)=>v==='estandar'?s:s+'-'+v,geosC={},geos={},puesta={},HE={};
+// LIBRE: copia privada sin servidor (la pagina define CASA_LIBRE): se edita y se guarda en ese navegador
+const LIBRE=!!window.CASA_LIBRE;let V,V0,LDT,local=false;const cl=(s,v)=>v==='estandar'?s:s+'-'+v,geosC={},geos={},puesta={},HE={};
 const versiones=s=>[...D.temas.filter(t=>D.geo[cl(s,t.id)]).map(t=>({...t,tema:t.id})),...(V.versiones[s]||[])];
 const ver=s=>versiones(s).find(v=>v.id===st.usa[s])||versiones(s)[0],clave=s=>cl(s,ver(s).id),temaDe=s=>ver(s).tema,base=s=>cl(s,temaDe(s));
 const usaTemas=()=>Object.fromEntries(D.salas.map(s=>[s,temaDe(s)]));
 async function traeGeo(k,t){return geosC[k]??=abreGeo(JSON.parse(await(await baja('data/geo/'+k+'.json')).text()),D.des[t])}
 async function traeLuz(s,n){const k=clave(s);if(HE[k]?.[n])return HE[k][n];const f=LDT[k]?.[n]&&!LDT[k].copia?k:base(s);const[e,d]=await Promise.all([datoTex('luz/'+f+'_'+n),datoTex('luz/'+f+'_'+n+'_dir')]);return{e,d}}
-async function faltaLuz(n){await Promise.all(D.salas.filter(q=>!LZ[n][q]).map(async q=>{LZ[n][q]=await traeLuz(q,n)}))}
-async function luz(n){await faltaLuz(n);ponLuz(n);if(fondo){const v=tex('vista_'+n);await v.listo;fondo.material.map=v}}
+async function faltaLuz(n,ss=D.salas){await Promise.all(ss.filter(q=>!LZ[n][q]).map(async q=>{LZ[n][q]=await traeLuz(q,n)}))}
+// pone el sol, el cielo y las lamparas para la estacion y la hora elegidas
+async function luz(ya){SO.pon(st.est,st.hora,st.lamp);const L=lampDe('hall');st.luz=SO.est.lamp>.5?'noche':'dia';if(ya)return;await faltaLuz('dia');if(SO.est.lamp>0)await faltaLuz('noche');else if(L>0){await faltaLuz('noche',['hall','pasillo']);if(listo&&D.salas.some(q=>!LZ.noche[q]))faltaLuz('noche').then(ponLuz)}if(LD.terraza)ponLuz();mira();marcaHora()}
 const sueltaLuz=(s,k)=>{for(const n of['dia','noche']){const z=LZ[n][s];if(z&&HE[k]?.[n]!==z){z.e.dispose();z.d.dispose()}delete LZ[n][s]}};
 // coloca en cada sala la version elegida en st.usa; solo rehace las que cambian
-async function viste(salas=D.salas){const cam=salas.filter(s=>puesta[s]!==clave(s));if(!cam.length)return;const G={},Z={},n=st.luz;
-  await Promise.all(cam.map(async s=>{G[s]=await traeGeo(base(s),temaDe(s));Z[s]=await traeLuz(s,n)}));
-  for(const s of cam){sueltaLuz(s,puesta[s]);LZ[n][s]=Z[s];const k=clave(s);if(!LDT[k])LDT[k]={...structuredClone(LDT[base(s)]),copia:1};LD[s]=LDT[k]}
+async function viste(salas=D.salas){const cam=salas.filter(s=>puesta[s]!==clave(s));if(!cam.length)return;const G={},Z={},n='dia',lam=SO.est.lamp>0||listo;
+  await Promise.all(cam.map(async s=>{G[s]=await traeGeo(base(s),temaDe(s));Z[s]=await traeLuz(s,n);if(lam)Z[s].n=await traeLuz(s,'noche')}));
+  for(const s of cam){sueltaLuz(s,puesta[s]);LZ[n][s]=Z[s];if(Z[s].n)LZ.noche[s]=Z[s].n;const k=clave(s);if(!LDT[k])LDT[k]={...structuredClone(LDT[base(s)]),copia:1};LD[s]=LDT[k]}
   const nuevas=cam.map(s=>[s,geos[s]===G[s]?null:mallasDe(s,G[s])]);await Promise.all(Object.values(TX).map(t=>t.listo));
   for(const[s,l]of nuevas){if(l){for(const L of[mallas,espejos])for(let i=L.length-1;i>=0;i--)if(L[i].room===s){const m=L[i];L.splice(i,1);sc.remove(m);m.geometry.dispose();m.material.dispose();m.tira?.()}
       for(const m of l){sc.add(m);(m.tira?espejos:mallas).push(m);if(st.maqueta&&(m.id_==='foco'||s==='patio'))m.visible=false}geos[s]=G[s]}
     for(const i in abierta)if(D.objetos[i].sala===s)delete abierta[i];puesta[s]=clave(s);const t=temaDe(s),nd=V.dist[clave(s)]||{};D.solS.forEach((q,i)=>{const[a,b='estandar']=q.split('-');if(a===s)D.solids[i]=b===t?D.solids0[i].slice():[0,-90,0,-90]});
     D.objetos.forEach((o,i)=>{if(o.sala!==s)return;const mio=(o.t||'estandar')===t,q=mio&&nd[o.n];if(q){dist[i]=q.slice();coloca(i)}else if(dist[i]){delete dist[i];if(mio)coloca(i)}})}
-  for(const s of cam)if(sondas[s]){sondas[s].rt?.dispose();delete sondas[s]}ponTele();hazRejilla();ME?.limpia();ponLuz(n)}
-function ponLuz(n){const N=n==='noche';for(const m of mallas)if(m.material.lightMap){const M=m.material,u=M.userData.u,z=LZ[n][m.room];M.lightMap=z.e;z.e.channel=1;u.uDir.value=z.d;u.uRng.value=LD[m.room][n].rg;const d=M.userData.d,c=N?d.emN:d.emD||(m.id_==='pantallaL'?[1,.86,.68]:0);M.emissive.setRGB(...(c||[0,0,0]));M.userData.em=c?[N?d.eN:d.eD||.5]:null;M.emissiveIntensity=0}
+  for(const s of cam)if(sondas[s]){sondas[s].rt?.dispose();delete sondas[s]}ponTele();hazRejilla();ME?.limpia();SO.sombras();ponLuz()}
+function ponLuz(){const N=st.luz==='noche';SO.uni.uHall.value=st.lamp==='auto'?lampDe('hall'):0;for(const m of mallas)if(m.material.lightMap){const q=lampDe(m.room);m.material.userData.u.uLamp.value=LZ.noche[m.room]?q:0;const M=m.material,u=M.userData.u,z=LZ.dia[m.room],w=LZ.noche[m.room],L=LD[m.room];if(!z)continue;M.lightMap=z.e;z.e.channel=1;u.uDir.value=z.d;u.uRng.value=L.dia.rg;u.uMedC.value=L.dia.ex[0];if(w&&(q>0||SO.uni.uHall.value>0)){u.uLmN.value=w.e;u.uDirN.value=w.d;u.uRngN.value=L.noche.rg}const d=M.userData.d,c=N||q>.3&&st.lamp==='auto'?d.emN:d.emD||(m.id_==='pantallaL'?[1,.86,.68]:0);M.emissive.setRGB(...(c||[0,0,0]));M.userData.em=c?[N?d.eN:d.eD||.5]:null;M.emissiveIntensity=0}
   hazCampo();for(const k in sondas)sondas[k].mal=true;pinta()}
-let cielo;
 function mallasDe(room,G){const l=[],s=G.hi.map((h,i)=>(h-G.lo[i])/65535);
   for(const[id,v,nv,o,ni,w,[ux,uy,sx,sy],rg]of G.gs){const p=new Float32Array(nv*3),n=new Int8Array(nv*4),u=new Float32Array(nv*2);
     for(let i=0;i<nv;i++){for(let k=0;k<3;k++){p[3*i+k]=G.lo[k]+G.P[3*(v+i)+k]*s[k];n[4*i+k]=G.N[3*(v+i)+k]}u[2*i]=ux+G.U[2*(v+i)]*sx/65535;u[2*i+1]=uy+G.U[2*(v+i)+1]*sy/65535}
@@ -88,8 +98,7 @@ function decorado(){
   // tapa de muros, solo en la maqueta
   const out=[[-.33,-.3],[11.05,-.3],[11.05,-1.65],[18.4,-1.65],[18.4,2.7],[16.43,2.7],[16.43,8.3],[7.4,8.3],[7.4,4.31],[-.33,4.31]],sh=new T.Shape(out.map(p=>new T.Vector2(p[0],-p[1])));
   for(const k in D.rooms)sh.holes.push(new T.Path(D.rooms[k].poly.map(p=>new T.Vector2(p[0],-p[1]))));
-  const tg=new T.ShapeGeometry(sh);tg.rotateX(-Math.PI/2);tg.translate(0,2.449,0);tapa=new T.Mesh(tg,new T.MeshBasicMaterial({color:'#5b544c',toneMapped:false}));tapa.visible=false;sc.add(tapa);
-  fondo=new T.Mesh(new T.CylinderGeometry(150,150,235,64,1,true),new T.MeshBasicMaterial({side:T.BackSide,color:0xffffff}));cielo=new T.Mesh(new T.SphereGeometry(300,16,8,0,6.3,0,1.6),new T.MeshBasicMaterial({side:T.BackSide}));sc.add(fondo,cielo)}
+  const tg=new T.ShapeGeometry(sh);tg.rotateX(-Math.PI/2);tg.translate(0,2.449,0);tapa=new T.Mesh(tg,new T.MeshBasicMaterial({color:'#5b544c',toneMapped:false}));tapa.visible=false;sc.add(tapa);}
 // ---------- espejos planos (solo se calculan si se ven)
 function espejo(g,room){const n=new T.Vector3(),c=new T.Vector3(),fija=()=>{n.fromBufferAttribute(g.attributes.normal,0).normalize();c.copy(g.boundingSphere.center)};fija();const rt=new T.WebGLRenderTarget(512,768,{samples:movil?0:4,type:T.HalfFloatType}),mx=new T.Matrix4(),vc=new T.PerspectiveCamera();
   const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{t:{value:rt.texture},m:{value:mx}},vertexShader:'uniform mat4 m;varying vec4 u;void main(){u=m*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D t;varying vec4 u;void main(){gl_FragColor=vec4(texture2DProj(t,u).rgb*.93,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
@@ -103,12 +112,12 @@ function espejo(g,room){const n=new T.Vector3(),c=new T.Vector3(),fija=()=>{n.fr
 function coloca(i,tt){const O=D.objetos[i],t=tt||dist[i]||[0,0,0,0],c=Math.cos(t[2]),s=Math.sin(t[2]);for(const m of[...mallas,...espejos]){let hay=false;for(const[o,a,n]of m.rg){if(o!==i)continue;hay=true;const P=m.geometry.attributes.position,N=m.geometry.attributes.normal;m.b0??={};const b=m.b0[a]??={p:P.array.slice(a*3,(a+n)*3),n:N.array.slice(a*4,(a+n)*4)};
      for(let k=0;k<n;k++){const q=mueve(O,t,b.p[3*k],b.p[3*k+2]);P.array[3*(a+k)]=q[0];P.array[3*(a+k)+1]=t[3]?-60:b.p[3*k+1];P.array[3*(a+k)+2]=q[1];const x=b.n[4*k],z=b.n[4*k+2];N.array[4*(a+k)]=Math.round(x*c+z*s);N.array[4*(a+k)+2]=Math.round(-x*s+z*c)}P.needsUpdate=N.needsUpdate=true}
     if(hay){m.geometry.computeBoundingSphere();m.fija?.()}}
-  for(const k of O.solidos){const b=D.solids0[k];if(t[3]){D.solids[k]=[0,-90,0,-90];continue}const q=[[0,1],[2,1],[0,3],[2,3]].map(([x,z])=>mueve(O,t,b[x],b[z]));D.solids[k]=[Math.min(...q.map(v=>v[0])),Math.min(...q.map(v=>v[1])),Math.max(...q.map(v=>v[0])),Math.max(...q.map(v=>v[1]))]}pinta()}
+  somMal=true;for(const k of O.solidos){const b=D.solids0[k];if(t[3]){D.solids[k]=[0,-90,0,-90];continue}const q=[[0,1],[2,1],[0,3],[2,3]].map(([x,z])=>mueve(O,t,b[x],b[z]));D.solids[k]=[Math.min(...q.map(v=>v[0])),Math.min(...q.map(v=>v[1])),Math.max(...q.map(v=>v[0])),Math.max(...q.map(v=>v[1]))]}pinta()}
 const contorno=i=>{const O=D.objetos[i],t=dist[i]||[0,0,0,0],b=O.cb;return[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map(([x,z])=>mueve(O,t,x,z))};
 // ---------- sondas de reflejo por habitacion
 const sondas={};let pm;
-function capturaSonda(room){const s=sondas[room]??={};s.mal=false;pm??=new T.PMREMGenerator(rd);const rt=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType}),cc=new T.CubeCamera(.05,400,rt);cc.position.set(...sonda(room));
-  const wb=uni.uWB.value.clone();uni.uWB.value.set(1,1,1);const ka=uni.uA.value;uni.uA.value=0;const kt=uTer.value.clone();uTer.value.set(1,1,1);const vis=tapa.visible;tapa.visible=false;fondo.position.set(cc.position.x,cc.position.y+1.3,cc.position.z);cc.update(rd,sc);tapa.visible=vis;
+function capturaSonda(room){const s=sondas[room]??={};s.mal=false;pm??=new T.PMREMGenerator(rd);const rt=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType}),cc=new T.CubeCamera(.05,12000,rt);cc.position.set(...sonda(room));
+  const wb=uni.uWB.value.clone();uni.uWB.value.set(1,1,1);const ka=uni.uA.value;uni.uA.value=0;const kt=uTer.value.clone();uTer.value.set(1,1,1);const vis=tapa.visible;tapa.visible=false;SO.cielo.position.copy(cc.position);const uv=SO.ub.uV.value;SO.ub.uV.value=SO.ojo;cc.update(rd,sc);tapa.visible=vis;SO.ub.uV.value=uv;
   const t=pm.fromCubemap(rt.texture);rt.dispose();s.rt?.dispose();s.rt=t;for(const m of mallas)if(m.room===room&&m.material.lightMap){const nuevo=!m.material.envMap;m.material.envMap=t.texture;if(nuevo)m.material.needsUpdate=true}uni.uWB.value.copy(wb);uni.uA.value=ka;uTer.value.copy(kt);pinta()}
 // ---------- estado del visitante
 const yo={x:12.6,z:.98,yaw:-1.5,pitch:-.05,vx:0,vz:0,meta:null};const ALT=1.58,RAD=.17;let sala='salon';
@@ -128,7 +137,12 @@ const NOM={terraza:'Terraza'};
 let fundT;function ve(k){const p=PUNTOS[k];if(!p)return;$('fund').style.opacity=1;clearTimeout(fundT);fundT=setTimeout(()=>{if(st.maqueta)maqueta(false,true);[yo.x,yo.z,yo.yaw]=p;yo.pitch=-.09;yo.meta=null;fijaSala(k,true);pinta();setTimeout(()=>$('fund').style.opacity=0,60)},SM?0:230)}
 // ---------- exposicion que se adapta, como el ojo
 let ex=1,exM=1;const wbM=new T.Vector3(1,1,1);
-function expo(k){const N=st.luz==='noche'?1:0,z=LD[k][st.luz],e=z.ex,l=e[1]*.3+e[2]*.59+e[3]*.11,f=k==='dormC'?.35:N?.55:.80;return{e:(k==='terraza'?(N?.16:.34):N?.235:({hall:.33,banoP:.40,bano2:.40,cocina:.38}[k]||.36))/z.med,w:e.slice(1).map((c,i)=>Math.pow(l/c,f)*(N?[1.03,1,.93]:[1.035,1,.925])[i])}}
+const lumi=c=>.3*c[0]+.59*c[1]+.11*c[2];
+// la entrada y el pasillo no tienen ventanas: en automatico, su luz va siempre encendida
+const lampDe=k=>st.lamp==='auto'&&(k==='hall'||k==='pasillo')?Math.max(.55,SO.est.lamp):SO.est.lamp;
+// cuanta luz hay en la sala ahora: cielo + rebote del sol + lamparas
+function mezcla(k){const a=LD[k].dia,b=LD[k].noche||a,q=lampDe(k),C=SO.est.cielo,m=SO.media(k),e=[0,1,2].map(i=>a.ex[i+1]*C[i]+m[i]*.8+q*b.ex[i+1]),mn=q*b.med,med=a.med*lumi(C)+lumi(m)*.5+mn;return{e,med,ref:a.med,l:mn/(med+1e-6)}}
+function expo(k){const z=mezcla(k),N=z.l,X=(a,b)=>a+(b-a)*N,l=lumi(z.e),f=X(k==='dormC'?.35:.80,.55),te=k==='terraza',med=Math.max(z.med,te?.02:.0009);return{e:X(te?.34:.48,te?.16:.235)/med*Math.pow(med/(te?.5:.06),(te?.13:.34)*(1-N)),w:z.e.map((c,i)=>Math.pow(l/c,f)*X([1.035,1,.925][i],[1.03,1,.93][i]))}}
 const lg=k=>{const x=expo(k);return x.w.map(w=>Math.log(w*x.e))};
 // rejilla de 5 cm: cada sala tira hacia su exposicion y las puertas dejan que se mezclen poco a poco; los muros no
 let celda,campo;function hazCampo(){const n=GW*GH;if(!celda){celda=new Int8Array(n).fill(-1);const ks=Object.keys(D.rooms);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC;let c=ks.findIndex(k=>dentroDe(D.rooms[k].poly,x,z));if(c<0&&D.O.some(o=>/^do/.test(o.t)&&(o.ax==='x'?x>o.a[0]-.01&&x<o.a[1]+.01&&z>o.s[0]&&z<o.s[1]:z>o.a[0]-.01&&z<o.a[1]+.01&&x>o.s[0]&&x<o.s[1])))c=100;celda[j*GW+i]=c}}
@@ -144,7 +158,7 @@ function mira(){if(st.maqueta){exM=1;wbM.set(1,1,1);aM=1;Fc=[0,0,0];return}Fc=sa
 function fijaSala(k,ya){if(k&&k!==sala){sala=k;ponVersiones();if(!st.maqueta)alEntrar()}$('tele').parentElement.hidden=!(st.maqueta||sala==='salon');$('sala').value=st.maqueta?'':sala;UI?.pinta();mira();if(ya){ex=exM;uni.uWB.value.copy(wbM);uni.uA.value=aM}pinta()}
 // ---------- maqueta
 const orb={a:0,b:.6,r:21,x:9.5,z:3.4};const corte=new T.Plane(new T.Vector3(0,-1,0),2.45);
-function maqueta(si,callado){if(si){const v=cam.aspect<.9;Object.assign(orb,{a:v?Math.PI/2:0,b:.5,r:v?Math.max(30,15/cam.aspect):Math.max(19,29/cam.aspect),x:9.5,z:3.4})}st.maqueta=si;cierraCuento();$('joy').style.visibility=si?'hidden':'';tapa.visible=si;fondo.visible=cielo.visible=!si;rd.clippingPlanes=si?[corte]:[];for(const m of mallas)if(m.room==='patio'||m.id_==='foco')m.visible=!si;tam();if(!callado){fijaSala(null,true);pista(si?'Arrastra para girar. Toca una habitación para entrar.':'')}pinta()}
+function maqueta(si,callado){if(si){const v=cam.aspect<.9;Object.assign(orb,{a:v?Math.PI/2:0,b:.5,r:v?Math.max(30,15/cam.aspect):Math.max(19,29/cam.aspect),x:9.5,z:3.4})}st.maqueta=si;cierraCuento();$('joy').style.visibility=si?'hidden':'';tapa.visible=si;SO.barrio.visible=SO.cielo.visible=!si;rd.clippingPlanes=si?[corte]:[];for(const m of mallas)if(m.room==='patio'||m.id_==='foco')m.visible=!si;tam();if(!callado){fijaSala(null,true);pista(si?'Arrastra para girar. Toca una habitación para entrar.':'')}pinta()}
 // ---------- controles
 const gl=$('gl'),pts=new Map();let mov=0,t0=0,pz=0;const tecl=new Set();const jo={x:0,y:0};
 gl.addEventListener('pointerdown',e=>{gl.setPointerCapture(e.pointerId);if(st.edita&&ED.baja(e))return;pts.set(e.pointerId,[e.clientX,e.clientY]);mov=0;t0=performance.now();gl.style.cursor='grabbing';gl.focus({preventScroll:true})});
@@ -177,11 +191,23 @@ $('mas').onclick=()=>maqueta(!st.maqueta);
 $('sala').addEventListener('change',e=>{if(e.target.value){quitaPista();ve(e.target.value);gl.focus({preventScroll:true})}});
 // ---------- opciones
 $('suelo').innerHTML=SUELOS.map(([k,n])=>`<button data-v="${k}"><b style="background-image:url(tex/suelo_${k}.jpg)"></b>${n}</button>`).join('');
-const guarda=()=>{if(local)try{localStorage.setItem('casa-e',JSON.stringify({suelo:st.suelo,luz:st.luz,tele:st.tele,usa:st.usa,ini:V.inicio}))}catch{}};
-const marca=()=>{for(const g of['suelo','luz','tele'])for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.v===st[g])};
+const guarda=()=>{if(local||LIBRE)try{localStorage.setItem('casa-e',JSON.stringify({suelo:st.suelo,est:st.est,hora:st.hora,lamp:st.lamp,tele:st.tele,usa:st.usa,ini:V.inicio}))}catch{}};
+const marca=()=>{for(const[g,k]of[['suelo','suelo'],['tele','tele'],['estacion','est'],['lamparas','lamp']])for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.v===st[k])};
 async function ponSuelo(){const t=tex('suelo_'+st.suelo);await t.listo;for(const m of mallas)if(m.material.userData.d?.floor)m.material.map=t;for(const k in sondas)sondas[k].mal=true;pinta()}
 function ponTele(){for(const m of mallas)if(m.id_==='piedra'){const M=m.material,p=st.tele==='piedra',a=D.M.azul,d=D.M.piedra;const h=!!M.map;M.map=p?tex('piedra'):null;M.normalMap=tex(p?'piedra_n':'yeso_n',false);M.normalScale.setScalar(p?d.ns:a.ns);M.color.set(p?'#ffffff':a.col);if(h!==p)M.needsUpdate=true}pinta()}
-for(const g of['suelo','luz','tele'])$(g).addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!D)return;st[g]=b.dataset.v;marca();guarda();if(g==='suelo')ponSuelo();if(g==='tele')ponTele();if(g==='luz'){pista(LZ[st.luz].salon?'':'Cambiando la luz…');await luz(st.luz);fijaSala(null,true);quitaPista()}});
+for(const g of['suelo','tele'])$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;st[g]=b.dataset.v;marca();guarda();g==='suelo'?ponSuelo():ponTele()});
+// ---------- hora y estacion
+let hT,hC=0;function marcaHora(){const s=SO.est,[a,b]=salidaPuesta(st.est);$('hora').value=st.hora;$('thora').textContent=$('bhora').textContent=textoHora(st.hora);$('dhora').textContent=ESTACIONES[st.est].dia+'. El sol sale a las '+textoHora(a)+' y se pone a las '+textoHora(b)+'.';$('luz').classList.toggle('denoche',s.alt<-1);UI?.arco(st.est,st.hora,posSol,a,b)}
+// mientras se arrastra solo cambia la luz; al soltar se rehacen los reflejos
+async function cambiaLuz(){const yo=++hC,falta=SO&&!LZ.noche.salon&&st.lamp!=='no';await luz();if(yo!==hC)return;fijaSala(null);clearTimeout(hT);hT=setTimeout(()=>{for(const k in sondas)sondas[k].mal=true;guarda();daElSol();pinta()},260);pinta()}
+let hP=0;$('hora').addEventListener('input',e=>{st.hora=+e.target.value;$('thora').textContent=$('bhora').textContent=textoHora(st.hora);if(!hP)hP=requestAnimationFrame(()=>{hP=0;cambiaLuz()})});
+for(const[g,k]of[['estacion','est'],['lamparas','lamp']])$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;st[k]=b.dataset.v;marca();cambiaLuz()});
+// en que habitaciones entra el sol ahora: rayos desde cada ventana
+const NV={salon:'el salón',principal:'el dormitorio principal',dormC:'la oficina',dormA:'el dormitorio 2',estudio:'el dormitorio 3',cocina:'la cocina',banoP:'el baño principal',bano2:'el baño 2',terraza:'la terraza'};
+function daElSol(){const S=SO.est.v,q=$('dasol');if(SO.est.alt<.5){q.textContent=SO.est.alt>-8?'El sol está bajo el horizonte; queda la claridad del cielo.':'Es de noche.';return}const L=mallas.filter(m=>m.id_!=='foco'&&!D.M[m.id_].glass),d=new T.Vector3(...S),h=new Set(),libre=(x,y,z)=>{ray.set(new T.Vector3(x,y,z),d);ray.far=60;return!ray.intersectObjects(L,false).length};
+  for(const w of D.win){const n=w.ext,m=(w.n==='x'?S[0]:S[2])*n;if(m<.03)continue;let k=0;for(const u of[.2,.5,.8])for(const t of[.25,.6,.92]){const a=w.s[0]+(w.s[1]-w.s[0])*u,y=w.y[0]+(w.y[1]-w.y[0])*t,c=w.c-n*.45;if(libre(w.n==='x'?c:a,y,w.n==='x'?a:c))k++}if(k){const c=w.c-n*.6,a=(w.s[0]+w.s[1])/2,s=dondeEstoy(w.n==='x'?c:a,w.n==='x'?a:c);if(NV[s])h.add(s)}}
+  for(const[x,z]of[[17.2,3.6],[18.9,1],[18.9,5],[17.4,6.5]])if(libre(x,.5,z)){h.add('terraza');break}
+  const l=[...h].map(k=>NV[k]);q.textContent=l.length?'Ahora entra el sol en '+(l.length>1?l.slice(0,-1).join(', ')+' y '+l.at(-1):l[0])+'.':'Ahora no entra sol directo en ninguna habitación.'}
 // ---------- cuentos: cada sala del tema tiene su historia y algunos objetos tambien
 const relato=s=>D.relatos[base(s)],leidos=new Set();
 function busca(h){const L=relato(h.object.room)?.cosas;if(!L)return null;const o=h.object.rg.find(([,a,n])=>h.face.a>=a&&h.face.a<a+n);if(o){const c=L.find(c=>c.n===D.objetos[o[0]].n);if(c)return c;if(dist[o[0]])return null}const p=h.point,e=.04;return L.filter(({c})=>p.x>c[0]-e&&p.y>c[1]-e&&p.z>c[2]-e&&p.x<c[3]+e&&p.y<c[4]+e&&p.z<c[5]+e).sort((a,b)=>vol(a.c)-vol(b.c))[0]}
@@ -191,9 +217,9 @@ function cierraCuento(){$('cuento').hidden=true;$('joy').style.bottom='';clearTi
 function alEntrar(){if(st.mide||$('app').dataset.hoja)return;const k=base(sala),r=relato(sala);cierraCuento();if(leidos.has(k)||!listo)return;const p=D.objetos.some(o=>o.puerta&&o.sala===sala);if(!r){if(p){leidos.add(k);pista('Toca las puertas del armario para abrirlas.')}return}leidos.add(k);cuenta(r.titulo,r.intro,p?'Toca las puertas del armario para abrirlas.':leidos.size<3?'Toca los objetos: algunos guardan su propia historia.':'')}
 // ---------- elegir version de la sala y tema de la casa
 const op=(v,n,d)=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(d)o.disabled=true;return o};
-function ponVersiones(){if(!D)return;const q=$('version'),v=ver(sala),L=versiones(sala);q.replaceChildren(...L.map(x=>op(x.id,x.n)));const g=document.createElement('optgroup');g.label='—';g.append(op('+','Nueva versión a partir de esta…'));if(!D.temas.some(t=>t.id===v.id))g.append(op('n','Cambiar nombre…'),op('-','Eliminar esta versión…'));if(local)q.append(g);q.value=v.id;
-  const t=$('tema'),todos=[...D.temas.filter(t=>!t.salas).map(t=>({...t,usa:null})),...V.temas],w=todos.find(x=>D.salas.every(s=>st.usa[s]===(x.usa?x.usa[s]:D.geo[cl(s,x.id)]?x.id:'estandar')));t.replaceChildren(...(w?[]:[op('','Mezcla propia')]),...todos.map(x=>op(x.id,x.n)));if(!w){const g=document.createElement('optgroup');g.label='—';g.append(op('+','Guardar esta combinación…'));if(local)t.append(g)}else if(w.usa){const g=document.createElement('optgroup');g.label='—';g.append(op('-','Eliminar este tema…'));if(local)t.append(g)}t.value=w?w.id:'';UI?.pinta()}
-const guardaV=()=>{if(local)return fetch('api/guardar/versiones.json',{method:'PUT',body:JSON.stringify(V,null,1)}).then(r=>{if(!r.ok)throw 0}).catch(()=>pista('No se ha podido guardar en la carpeta. ¿Sigue abierta la ventana del servidor?'))};
+function ponVersiones(){if(!D)return;const q=$('version'),v=ver(sala),L=versiones(sala);q.replaceChildren(...L.map(x=>op(x.id,x.n)));const g=document.createElement('optgroup');g.label='—';g.append(op('+','Nueva versión a partir de esta…'));if(!D.temas.some(t=>t.id===v.id))g.append(op('n','Cambiar nombre…'),op('-','Eliminar esta versión…'));if(local||LIBRE)q.append(g);q.value=v.id;
+  const t=$('tema'),todos=[...D.temas.filter(t=>!t.salas).map(t=>({...t,usa:null})),...V.temas],w=todos.find(x=>D.salas.every(s=>st.usa[s]===(x.usa?x.usa[s]:D.geo[cl(s,x.id)]?x.id:'estandar')));t.replaceChildren(...(w?[]:[op('','Mezcla propia')]),...todos.map(x=>op(x.id,x.n)));if(!w){const g=document.createElement('optgroup');g.label='—';g.append(op('+','Guardar esta combinación…'));if(local||LIBRE)t.append(g)}else if(w.usa){const g=document.createElement('optgroup');g.label='—';g.append(op('-','Eliminar este tema…'));if(local||LIBRE)t.append(g)}t.value=w?w.id:'';UI?.pinta()}
+const guardaV=()=>{if(local)return fetch('api/guardar/versiones.json',{method:'PUT',body:JSON.stringify(V,null,1)}).then(r=>{if(!r.ok)throw 0}).catch(()=>pista('No se ha podido guardar en la carpeta. ¿Sigue abierta la ventana del servidor?'));if(LIBRE)try{localStorage.setItem('casa-versiones',JSON.stringify(V))}catch{}};
 // desde otro dispositivo de la red se puede mirar sin mas; para guardar en la carpeta hace falta el PIN de la ventana del servidor
 let conPin=false;async function pidePin(){if(!conPin)return true;const d=$('dn');d.inputMode='numeric';const t=await pide('PIN para guardar','Está en la ventana del ordenador donde se abrió la casa. Si cancelas, los cambios se quedan solo en este navegador.','','Continuar');d.inputMode='';if(!t){conPin=false;return true}
   const r=await fetch('api/pin',{method:'POST',body:t}).catch(()=>null);if(r?.ok){location.reload();return false}pista(r?.status===429?'Demasiados intentos. Espera un minuto.':'Ese PIN no es correcto.');return false}
@@ -223,20 +249,21 @@ let ant=0;function paso(t){const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;if(!D
     const s=1-Math.exp(-dt*11);yo.vx+=(tx-yo.vx)*s;yo.vz+=(tz-yo.vz)*s;if(Math.hypot(yo.vx,yo.vz)>.01){const[a,b]=choca(yo.x+yo.vx*dt,yo.z+yo.vz*dt);if(yo.meta&&Math.hypot(a-yo.x,b-yo.z)<.0004)yo.meta=null;yo.x=a;yo.z=b;const k=dondeEstoy(a,b);if(k&&k!==sala)fijaSala(k);else mira();pinta()}}
   const k=1-Math.exp(-dt*3.2);if(Math.abs(ex-exM)>.004*exM||uni.uWB.value.distanceTo(wbM)>.004*wbM.length()||Math.abs(uni.uA.value-aM)>.003){ex+=(exM-ex)*k;uni.uWB.value.lerp(wbM,k);uni.uA.value+=(aM-uni.uA.value)*k;pinta()}
   if(sucio<=0)return;sucio--;dibuja()}
-function dibuja(){if(st.maqueta){const s=Math.sin(orb.b),r=orb.r;cam.position.set(orb.x+Math.sin(orb.a)*s*r,Math.cos(orb.b)*r,orb.z+Math.cos(orb.a)*s*r);cam.lookAt(orb.x,.4,orb.z)}else{cam.position.set(yo.x,ALT,yo.z);cam.rotation.set(yo.pitch,yo.yaw,0)}
+let somMal=false;function dibuja(){if(somMal&&SO){somMal=false;SO.sombras()}if(st.maqueta){const s=Math.sin(orb.b),r=orb.r;cam.position.set(orb.x+Math.sin(orb.a)*s*r,Math.cos(orb.b)*r,orb.z+Math.cos(orb.a)*s*r);cam.lookAt(orb.x,.4,orb.z)}else{cam.position.set(yo.x,ALT,yo.z);cam.rotation.set(yo.pitch,yo.yaw,0)}
   cam.updateMatrixWorld();const cerca=st.maqueta?null:sala;const mal=st.edita&&ED.ocupado()?null:[cerca,'salon','hall',...Object.keys(D.rooms),'terraza'].find(q=>q&&(!sondas[q]||sondas[q].mal));if(mal){capturaSonda(mal);sucio=Math.max(sucio,1)}
-  fondo.position.set(cam.position.x,cam.position.y+1.3,cam.position.z);cielo.position.copy(cam.position);{const N=st.luz==='noche',K=Math.min(1,.42/LD.terraza[st.luz].med/ex*(N?.6:1));uTer.value.set(...(st.maqueta?lg('terraza').map(f=>Math.exp(f)*.8):Fc.map(f=>K*Math.exp(uni.uA.value*f))));const v=(N?.20:.62)/Math.max(ex,.05);fondo.material.color.setScalar(v);cielo.material.color.set(N?'#25344f':'#5f97cf').multiplyScalar(v)}for(const m of mallas){const q=m.material.userData.em;if(q)m.material.emissiveIntensity=Math.min(1.3,q[0]*(st.luz==='noche'?.42:.30))/ex}rd.toneMappingExposure=ex;rd.render(sc,cam);dibujaPlano();ME?.dibuja()}
+  SO.cielo.position.copy(cam.position);{const N=st.luz==='noche',K=Math.min(1,.42/mezcla('terraza').med/ex*(N?.6:1));uTer.value.set(...(st.maqueta?lg('terraza').map(f=>Math.exp(f)*.8):Fc.map(f=>K*Math.exp(uni.uA.value*f))));SO.ub.uV.value=SO.ojo/Math.max(ex,.05)}for(const m of mallas){const q=m.material.userData.em;if(q)m.material.emissiveIntensity=Math.min(1.3,q[0]*(st.luz==='noche'?.42:.30))/ex}rd.toneMappingExposure=ex;rd.render(sc,cam);dibujaPlano();ME?.dibuja()}
 let listo=false,ED;
-window.casa={yo,st,orb,ve,dibuja,maqueta,rd,cam,luz,fijaSala,ponSuelo,ponTele,capturaSonda,ruta,coloca,cambia,viste,clave,mallas,sondas,toca,get V(){return V},get D(){return D},get dist(){return dist},get ED(){return ED},stop(){listo=false}};
+window.casa={get SO(){return SO},cambiaLuz,yo,st,orb,ve,dibuja,maqueta,rd,cam,luz,fijaSala,ponSuelo,ponTele,capturaSonda,ruta,coloca,cambia,viste,clave,mallas,sondas,toca,get V(){return V},get D(){return D},get dist(){return dist},get ED(){return ED},stop(){listo=false}};
 try{marca();const J=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(u);return r.json()});let api;[D,LDT,V,api]=await Promise.all([J('data/casa.json'),J('data/luz.json'),J('data/versiones.json').catch(()=>({versiones:{},dist:{},temas:[]})),J('api/hola').catch(()=>null)]);local=!!api?.ok;conPin=!!api?.pin;V0=structuredClone(V);
   // solo se edita con el servidor de fuente/ delante; publicada en internet, la casa es de solo lectura y no guarda nada
-  if(local)try{Object.assign(st,JSON.parse(localStorage.getItem('casa-e')||'{}'),{maqueta:false,edita:false})}catch{}marca();
+  if(LIBRE&&!local)try{const g=JSON.parse(localStorage.getItem('casa-versiones'));if(g?.versiones&&g.inicio===V.inicio)V=g}catch{}
+  if(local||LIBRE)try{Object.assign(st,JSON.parse(localStorage.getItem('casa-e')||'{}'),{maqueta:false,edita:false})}catch{}marca();
   D.solids0=D.solids.map(v=>v.slice());if(st.ini!==V.inicio)st.usa=null;st.usa={...Object.fromEntries(D.salas.map(s=>[s,D.geo[cl(s,V.inicio)]?V.inicio:'estandar'])),...st.usa};for(const s of D.salas)st.usa[s]=ver(s).id;
   $('sala').innerHTML='<option value="" hidden>Maqueta</option>'+['hall','salon','cocina','principal','banoP','dormC','dormA','estudio','bano2','pasillo','terraza'].map(k=>`<option value="${k}">${D.rooms[k]?.n||NOM[k]}</option>`).join('');
-  decorado();ED=!local?{guardando:false,para(){},pendientes(){},ocupado:()=>false}:(await import('./editor.js')).iniciaEditor({T,D,$,st,cam,gl,sc,mallas,espejos,geos,LZ,LD,get LDT(){return LDT},get V(){return V},V0,local,clave,usaTemas,guardaV,faltaLuz,HE,ponLuz,coloca,contorno,pinta,pista,maqueta,orb,fijaSala,hazRejilla,dentroDe,donde:()=>sala,get dist(){return dist},movil});
-  if(local)$('mueve').onclick=async()=>{if(await pidePin())ED.entra()};else $('app').classList.add('solover');
+  SO=iniciaSol({rd,sc,mallas,espejos,movil,D,dentro:(x,z)=>!!dondeEstoy(x,z)});await SO.carga(J,baja);decorado();ED=!(local||LIBRE)?{guardando:false,para(){},pendientes(){},ocupado:()=>false}:(await import('./editor.js')).iniciaEditor({T,D,$,st,cam,gl,sc,mallas,espejos,geos,LZ,LD,get LDT(){return LDT},get V(){return V},V0,local,clave,usaTemas,guardaV,faltaLuz,HE,ponLuz,coloca,contorno,pinta,pista,maqueta,orb,fijaSala,hazRejilla,dentroDe,donde:()=>sala,get dist(){return dist},movil});
+  if(local||LIBRE)$('mueve').onclick=async()=>{if(await pidePin())ED.entra()};else $('app').classList.add('solover');
   UI=iniciaInterfaz({$,st,D,pinta,sala:()=>sala,foto:(s,id)=>cl(s,versiones(s).find(v=>v.id===id)?.tema||'estandar'),fotoTema:id=>{const u=V.temas.find(t=>t.id===id)?.usa.salon;return cl('salon',u?versiones('salon').find(v=>v.id===u)?.tema||'estandar':id)}});
   ME=iniciaMedidas({T,D,$,st,cam,gl,mallas,espejos,movil,pinta,tam,dibuja,cierraCuento});
-  await viste();await luz(st.luz);$('ct').textContent='Colocando los muebles…';await Promise.all(Object.values(TX).map(t=>t.listo));$('cb').style.setProperty('--p',1);fijaSala('salon',true);ponVersiones();tam();ED.pendientes();
+  await luz(true);await viste();await luz();$('ct').textContent='Colocando los muebles…';await Promise.all(Object.values(TX).map(t=>t.listo));$('cb').style.setProperty('--p',1);fijaSala('salon',true);ponVersiones();tam();ED.pendientes();setTimeout(daElSol,1200);setTimeout(()=>{if(st.lamp==='auto')faltaLuz('noche').then(ponLuz)},2500);
   sucio=20;listo=true;rd.setAnimationLoop(paso);$('carga').style.opacity=0;setTimeout(()=>$('carga').remove(),750);if(relato(sala))alEntrar();else pista(movil?'Toca el suelo para caminar y arrastra para mirar. Toca el plano para cambiar de habitación.':'Flechas o WASD para caminar, arrastra para mirar. Toca el plano para cambiar de habitación.')
 }catch(e){console.error(e);$('ct').textContent='No se ha podido cargar la casa. Recarga la página; si sigue igual, prueba con otro navegador.'}

@@ -29,6 +29,14 @@ Botón **Medir**, también en la versión publicada y en la maqueta. No cambia n
 
 En sofás, camas y sillas cuentan los cojines y mantas, así que salen unos centímetros de más.
 
+## Sol, hora y vistas
+
+El botón con el sol y la hora abre el control de la luz:
+
+- **Estación y hora**: el sol se coloca donde está de verdad a esa hora oficial (día 21 de diciembre, marzo, junio o septiembre). Debajo dice en qué habitaciones entra. La orientación sale de la flecha del norte del plano.
+- **Luces de casa**: en automático se encienden al anochecer; la entrada y el pasillo, que no tienen ventanas, las llevan siempre encendidas.
+- Por las ventanas se ve el barrio modelado a mano, con alturas y colores aproximados. No incluye obras futuras ni nubes o niebla reales.
+
 ## Versiones y temas
 
 - **Las fotos con el nombre de la habitación** (en el ordenador, en el panel de la izquierda; en el móvil, en «Estilo»): las versiones de esa habitación. «Nueva versión a partir de esta…» crea una copia para probar otra colocación; la de partida no se toca.
@@ -50,7 +58,7 @@ Muebles nuevos, colores o materiales se cambian en `fuente/casa.mjs` (plano y te
 
 ## Versión publicada
 
-Cada vez que se sube un cambio a `main`, `.github/workflows/publicar.yml` publica `web/` en GitHub Pages. Esa versión es de solo lectura: se pasea, se cambia de versión, tema, suelo y luz para mirar, y al recargar vuelve a empezar. No incluye el editor ni guarda nada. Se ve lo último que se haya guardado y subido desde el ordenador.
+Cada vez que se sube un cambio a `main`, `.github/workflows/publicar.yml` publica `web/` en GitHub Pages. Esa versión es de solo lectura: se pasea, se cambia de versión, tema, suelo, hora y estación para mirar, y al recargar vuelve a empezar. No incluye el editor ni guarda nada. Se ve lo último que se haya guardado y subido desde el ordenador.
 
 `python fuente/miniaturas.py salon` rehace las fotos pequeñas de una habitación después de cambiarla (sin nombre, todas).
 
