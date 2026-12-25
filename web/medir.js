@@ -20,7 +20,7 @@ export function iniciaMedidas(c){const{T,D,$,st,cam,gl,mallas,espejos}=c,cv=$('c
     if(canto){const{a,b,d,e}=M,h=.03;for(const[x,z]of canto){const p=x*M.C+z*M.S,q=z*M.C-x*M.S;if(p>a-h&&p<d+h&&q>b-h&&q<e+h){M.a=Math.min(M.a,p);M.d=Math.max(M.d,p);M.b=Math.min(M.b,q);M.e=Math.max(M.e,q)}}}
     const pt=(p,q)=>[p*M.C-q*M.S,p*M.S+q*M.C],q=[pt(M.a,M.b),pt(M.d,M.b),pt(M.d,M.e),pt(M.a,M.e)],l=M.d-M.a,f=M.e-M.b;
     if(ASIENTO.test(nom)&&!sup)for(const y of alt.keys())if(S(y)+S(y-1)+S(y+1)>.35*M.s&&y>sup)sup=y;
-    return{q,l,f,y0:y0<.16?0:y0,y1,sup}}
+    return{q,l,f,y0:y0<.13?0:y0,y1,sup}}
 
   // ---- mueble fijo, pared o puerta: se busca toda la cara plana que contiene el punto
   function cara(h){const n=h.face.normal,o=h.point,hor=Math.abs(n.y)>.9;if(!hor&&Math.abs(n.y)>.1)return null;

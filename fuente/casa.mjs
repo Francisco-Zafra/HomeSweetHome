@@ -452,6 +452,8 @@ if(STD){ at(14.5,0,7.92,pi,()=>bed(1.5,2.0,{frame:'negro',duvet:'tcrema',thr:'ts
   mug(13.30,.50,7.48,'ceramica',1);openBook(13.42,.50,7.52+.0,.15,'libroB');candle(15.46,.50,7.62,.035,.08);foto(15.46,.50,7.80,.13,.17,6,pi+.2,'negro');slippers(13.62,6.7,pi*.5,'panoS');slippers(15.52,6.6,-pi*.5,'pano');
   at(12.52,0,6.12,0,()=>{});at(0,0,5.20,0,()=>{box(14.35,1.62,0,15.15,1.70,.018,'roble');for(let i=0;i<4;i++)rod([14.45+i*.2,1.66,.018],[14.45+i*.2,1.672,.07],.009,'negro');coat(14.55,1.66,.02,'tcrema',1.0,.38);coat(14.95,1.65,.02,'panoS',.75,.34)});
   basket(15.86,5.42,.17,.38,'tcrema');at(0,0,7.97,pi,()=>{pic(-13.62,1.46,.26,.33,4,'negro');pic(-15.40,1.46,.26,.33,6,'negro')});
+  // espejo de cuerpo entero (72 x 190) en la pared del fondo del paso, en el tramo que deja libre la hoja de la puerta
+  {const q=sd,w=.36,a=.16,b=2.06;mu='Espejo de cuerpo entero';at(10.78,0,5.70,pi/2,()=>{for(const s of[-1,1])box(s>0?w-.018:-w,a,.001,s>0?w:-w+.018,b,.032,'negro',{r:.003});for(const y of[a,b-.018])box(-w+.018,y,.001,w-.018,y+.018,.032,'negro',{r:.003});const g=new T.PlaneGeometry(2*w-.034,b-a-.034);g.translate(0,(a+b)/2,.020);add(g,'espejo',{dens:.2})});mu=null;sd=q}
 }
 // ---- OFICINA GAMER, dos puestos
 room='dormC';
@@ -696,8 +698,11 @@ for(const s of[0,1])LISTA.push(['Puerta del armario '+(s+1),'banoP',[0,0,0,0],{p
 if(ELE&&STD){LISTA.push(['Sofá en L','salon',[0,0,0,0],{}]);for(const n of['Sofá grande','Sofá pequeño'])LISTA.splice(LISTA.findIndex(m=>m[0]===n),1)}
 LISTA.push(['Lavadora y secadora','banoP',[0,0,0,0],{}]);
 if(MESA){for(const n of['Barra','Taburete 1','Taburete 2','Taburete 3'])LISTA.splice(LISTA.findIndex(m=>m[0]===n),1);if(STD)for(const n of['Mesa de cocina',...[1,2,3,4].map(i=>'Silla de cocina '+i)])LISTA.push([n,'cocina',[0,0,0,0],{}])}
+if(STD)LISTA.push(['Espejo de cuerpo entero','principal',[0,0,0,0],{}]);
 // en los demas temas cada mueble se nombra al crearlo; la oficina, la cocina y los banos heredan los de aqui
 export const MUEBLES=STD?LISTA:[...KIT.muebles,...LISTA.filter(m=>CU.HEREDA.includes(m[1])&&!CU.SIN.includes(m[1]+'/'+m[0]))];
+// los anadidos mas tarde van al final para no cambiar el numero de los demas
+MUEBLES.sort((a,b)=>(a[0]==='Espejo de cuerpo entero')-(b[0]==='Espejo de cuerpo entero'));
 export const objetos=MUEBLES.map(([n,sala,c,o])=>({n,sala,c,o:o||{},px:(c[0]+c[2])/2,pz:(c[1]+c[3])/2,cb:null,luces:[],solidos:[]}));
 const E=.012,suyo=(n,sala)=>n==='-'?-1:objetos.findIndex(m=>m.n===n&&m.sala===sala);for(const q of out){q.g.computeBoundingBox();const b=q.g.boundingBox;q.obj=q.mu?suyo(q.mu,q.room):objetos.findIndex(m=>m.sala===q.room&&b.min.x>=m.c[0]-E&&b.max.x<=m.c[2]+E&&b.min.z>=m.c[1]-E&&b.max.z<=m.c[3]+E&&b.max.y<=(m.o.y1??2.6)&&b.min.y>=(m.o.y0??-1));if(['suelo','marfil_s','marfil_p','techo','lacado','crema','salvia'].includes(q.mat)&&b.min.y<.001&&(b.max.y<.0001||b.max.y===.08))q.obj=-1;
  if(q.obj>=0){const m=objetos[q.obj],h=m.cb??=[1e9,1e9,-1e9,-1e9];h[0]=Math.min(h[0],b.min.x);h[1]=Math.min(h[1],b.min.z);h[2]=Math.max(h[2],b.max.x);h[3]=Math.max(h[3],b.max.z)}}
