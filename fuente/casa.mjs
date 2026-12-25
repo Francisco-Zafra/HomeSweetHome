@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import * as AM from './armarios.mjs';
 let sd=12345;const rnd=(a=0,b=1)=>{sd=(sd*1664525+1013904223)>>>0;return a+(b-a)*sd/4294967296};
 const pi=Math.PI,H=2.5;
 // El mismo plano sirve para todos los temas: casa.mjs?tema=cuento amuebla con fuente/cuento.mjs
@@ -181,6 +182,7 @@ const R={
  principal:{n:'Dormitorio principal',poly:[[10.78,4.53],[11.73,4.53],[11.73,5.20],[16.09,5.20],[16.09,7.97],[12.52,7.97],[12.52,6.12],[10.78,6.12]],wall:'crema',feat:{4:'salvia'},floor:'suelo'},
  banoP:{n:'Baño principal',poly:[[7.72,6.27],[11.73,6.27],[11.73,8.01],[7.72,8.01]],wall:'marfil_p',floor:'marfil_s'},
 };
+
 const CU=STD?null:await import('./cuento.mjs');if(CU){CU.materiales(M);CU.paredes(R)}
 // aberturas: eje normal, [cara a, cara b], [s0,s1], y0,y1
 const D=2.06,O=[
@@ -589,9 +591,12 @@ room='banoP';
 room='cocina';sd=272021793;
 { const cab=(x0,x1,y0,y1,d,n,mat='cocina')=>{box(x0,y0,0,x1,y1,d-.019,mat,{r:.002});const w=(x1-x0)/n;for(let i=0;i<n;i++)box(x0+i*w+.0015,y0+.002,d-.019,x0+(i+1)*w-.0015,y1-.002,d,mat,{r:.002});if(!STD)for(let i=0;i<n;i++)CU.frente(kit(),x0+i*w,y0,x0+(i+1)*w,y1,d)};
   const tir=(x,y,d,l=.14)=>{rod([x-l/2,y,d+.026],[x+l/2,y,d+.026],.0055,'laton',{dens:.4});for(const s of[-1,1])rod([x+s*l*.4,y,d],[x+s*l*.4,y,d+.026],.004,'laton',{seg:6,dens:.2})};
-  // OESTE, de sur a norte: columna estrecha, frigorifico americano y armario alto de dos puertas
-  at(8.23,0,4.07,pi/2,()=>{const h=2.15;const torre=(a,b,n)=>{box(a,0,0,b,.08,.55,'cocina',{plain:1});for(const[y0,y1]of[[.08,.52],[.524,1.30],[1.304,h]])cab(a,b,y0,y1,.60,n);const w=(b-a)/n;for(let i=0;i<n;i++)for(const y of[.45,1.22,1.38])tir(a+(i+.5)*w,y,.60)};
-    torre(0,.40,1);torre(1.36,2.56,2);// el modulo pegado al frigorifico (z 2.10-2.70) aloja el calentador, 60x60x150: no poner nada ahi
+  // los armarios que se abren y lo que guardan estan en armarios.mjs. semilla(): deja el azar como estaba para no mover el resto de la decoracion
+  const semilla=(...v)=>{sd=v[(STD?0:2)+(MESA?1:0)]};AM.ini(kit(),{tir,mug,bowl,frente:STD?null:(...a)=>CU.frente(kit(),...a)});
+  // OESTE, de sur a norte: limpieza (40 cm), frigorifico americano, calentador y aparatos con despensa
+  at(8.23,0,4.07,pi/2,()=>{for(const[a,b]of[[0,.40],[1.36,2.56]])box(a,0,0,b,.08,.55,'cocina',{plain:1});AM.torres(MESA);if(!STD)box(.41,2.15,0,1.35,2.185,.63,'cocina',{r:.008,seg:2});
+    // el modulo pegado al frigorifico (z 2.10-2.70) es del calentador, 60x60x150: no poner nada mas ahi
+    semilla(1423507897,1423507897,3612925283,3612925283);
     // frigorifico: dos puertas arriba y dos cajones
     {const a=.415,b=1.345,c=(a+b)/2,D2=.66;box(a,.02,.02,b,1.79,D2-.05,'frigo',{r:.006});box(a+.002,.66,D2-.05,c-.002,1.785,D2,'frigo',{r:.010,seg:2});box(c+.002,.66,D2-.05,b-.002,1.785,D2,'frigo',{r:.010,seg:2});box(a+.002,.355,D2-.05,b-.002,.655,D2,'frigo',{r:.010,seg:2});box(a+.002,.045,D2-.05,b-.002,.35,D2,'frigo',{r:.010,seg:2});
      for(const s of[-1,1]){rod([c+s*.045,.82,D2+.04],[c+s*.045,1.66,D2+.04],.011,'inox',{seg:12});for(const y of[.86,1.62])rod([c+s*.045,y,D2],[c+s*.045,y,D2+.04],.008,'inox')}for(const y of[.60,.295]){rod([a+.08,y,D2+.04],[b-.08,y,D2+.04],.011,'inox',{seg:12});for(const x of[a+.12,b-.12])rod([x,y,D2],[x,y,D2+.04],.008,'inox')}
@@ -600,7 +605,7 @@ room='cocina';sd=272021793;
     solid(0,0,2.56,.64)});
   // BARRA bajo la ventana: tres taburetes y cajonera al extremo derecho
   if(!MESA)at(7.72,0,6.12,pi/2,()=>{const w=2.05;box(0,.86,0,w,.90,.60,'encimera',{r:.004,seg:2,grain:0});box(0,0,0,.04,.86,.57,'cocina',{r:.003});box(.04,.76,0,1.50,.86,.05,'cocina',{r:.003});
-    box(1.50,.08,0,w,.86,.57,'cocina',{r:.003});box(1.52,0,.02,w-.01,.08,.52,'cocina',{plain:1});for(const[y0,y1]of[[.083,.34],[.344,.57],[.574,.715],[.719,.857]]){box(1.503,y0,.57,w-.003,y1,.589,'cocina',{r:.003});tir((1.5+w)/2,y1-.045,.589,.13)}
+    box(1.52,0,.02,w-.01,.08,.52,'cocina',{plain:1});AM.cajoneraBarra(w);semilla(1169126054,0,2468382488,0);
     // microondas, tostadora, hervidor
     at(0,-.04,0,0,()=>{box(1.57,.945,.10,2.03,1.215,.45,'lacado',{r:.008,seg:2});box(1.60,.975,.449,1.88,1.185,.454,'pantalla',{r:.004});for(const y of[1.14,1.05])atE(1.955,y,.45,pi/2,0,0,()=>cyl(0,0,0,.020,.014,'inox',{seg:18,dens:.4}));
     box(.07,.95,.12,.21,1.13,.40,'inox',{r:.03,seg:3});for(const x of[.105,.155])box(x,1.128,.16,x+.022,1.1325,.36,'negro',{plain:1,dens:.3});
@@ -618,10 +623,9 @@ room='cocina';sd=272021793;
   if(STD)at(9.64,0,6.12,pi,()=>{box(.10,1.52,0,1.82,1.55,.20,'roble',{r:.004});for(let i=0;i<5;i++)mug(.22+i*.14,1.55,.10,['ceramica','terracota','ceramicaS','ceramica','terracota'][i],1);for(let i=0;i<5;i++)cyl(1.05,1.55+i*.014,.10,.09,.012,'ceramica',{seg:28,dens:.5});pot(1.62,1.55,.10,.06,.1,'ceramica');vines(1.62,1.64,.10,6,.30,0,.14);candle(1.35,1.55,.1);pic(.62,2.0,.34,.42,2);pic(1.10,2.0,.34,.42,5)});
   // ESTE, de norte a sur: cajones, fregadero, lavavajillas, horno, armarios; placa y campana al fondo
   at(10.64,0,2.50,-pi/2,()=>{const E=3.62;box(0,0,0,E,.08,.55,'cocina',{plain:1});
-    box(0,.08,0,.60,.86,.581,'cocina',{r:.002});for(const[y0,y1]of[[.082,.40],[.403,.64],[.643,.858]]){box(.0015,y0,.581,.5985,y1,.60,'cocina',{r:.002});tir(.30,y1-.06,.60)}
-    cab(.60,1.20,.08,.655,.60,1);tir(.90,.60,.60);cab(1.20,1.80,.08,.86,.60,1);box(1.2015,.80,.5995,1.7985,.8585,.602,'encimera',{plain:1});box(1.46,.822,.6015,1.54,.836,.603,'pantalla',{plain:1,dens:.3});tir(1.50,.74,.60,.30);
-    box(1.80,.08,0,2.40,.86,.58,'cocina',{plain:1});box(1.8015,.082,.58,2.3985,.235,.60,'cocina',{r:.002});tir(2.10,.19,.60);box(1.8015,.24,.58,2.3985,.858,.602,'pantalla',{r:.003});rod([1.85,.73,.632],[2.35,.73,.632],.007,'inox');for(const x of[1.88,2.32])rod([x,.73,.60],[x,.73,.632],.005,'inox',{seg:6});for(const x of[1.92,2.28])atE(x,.80,.602,pi/2,0,0,()=>cyl(0,0,0,.016,.014,'inox',{seg:16,dens:.4}));
-    cab(2.40,3.30,.08,.86,.60,2);tir(2.625,.80,.60);tir(3.075,.80,.60);cab(3.30,E,.08,.86,.60,1);tir(3.46,.80,.60,.10);
+    AM.cajonera(MESA);AM.fregadero();cab(1.20,1.80,.08,.86,.60,1);box(1.2015,.80,.5995,1.7985,.8585,.602,'encimera',{plain:1});box(1.46,.822,.6015,1.54,.836,.603,'pantalla',{plain:1,dens:.3});tir(1.50,.74,.60,.30);
+    AM.bandejero();box(1.80,.237,0,2.40,.86,.58,'cocina',{plain:1});box(1.8015,.24,.58,2.3985,.858,.602,'pantalla',{r:.003});rod([1.85,.73,.632],[2.35,.73,.632],.007,'inox');for(const x of[1.88,2.32])rod([x,.73,.60],[x,.73,.632],.005,'inox',{seg:6});for(const x of[1.92,2.28])atE(x,.80,.602,pi/2,0,0,()=>cyl(0,0,0,.016,.014,'inox',{seg:16,dens:.4}));
+    AM.bajoPlaca(E);semilla(3563730498,1086149902,919129213,3193035290);
     // encimera con el fregadero de frente visto
     const s0=.64,s1=1.16;box(0,.86,0,s0,.90,.62,'encimera',{r:.004});box(s1,.86,0,E,.90,.62,'encimera',{r:.004});box(s0,.86,0,s1,.90,.11,'encimera',{r:.004});
     box(s0,.66,.11,s1,.68,.60,'porcelana',{plain:1});box(s0,.66,.585,s1,.903,.635,'porcelana',{r:.010,seg:2});box(s0,.68,.10,s1,.903,.125,'porcelana',{r:.006});for(const x of[s0,s1-.022])box(x,.68,.12,x+.022,.903,.59,'porcelana',{r:.006});cyl(.90,.68,.35,.035,.003,'inox',{seg:22,dens:.3});
@@ -630,12 +634,10 @@ room='cocina';sd=272021793;
     box(2.66,.90,.06,3.24,.905,.56,'pantalla',{r:.002});cyl(3.06,.905,.22,.10,.12,'ceramicaS',{seg:32});cyl(3.06,1.025,.22,.103,.012,'ceramicaS',{seg:32});sph(3.06,1.05,.22,.014,'laton',{seg:10,hs:8});
     // campana de pared con chimenea
     if(!STD)CU.campana(kit());else{box(2.50,1.56,0,3.40,1.61,.48,'inox',{r:.004});box(2.52,1.556,.02,3.38,1.561,.46,'negro',{plain:1,dens:.4});{const g=new T.CylinderGeometry(.15*Math.SQRT2,.44*Math.SQRT2,.13,4,1,true);g.rotateY(pi/4);g.scale(1,1,.52);g.translate(2.95,1.675,.24);const q=g.toNonIndexed();q.computeVertexNormals();add(q,'inox',{dens:.8})}box(2.81,1.72,.10,3.09,H,.38,'inox',{r:.004,grain:1})}box(2.86,1.575,.4795,3.04,1.595,.482,'pantalla',{plain:1,dens:.3});L(2.95,1.54,.24,.04,WH,.16,{day:1});
-    // altos: dos puertas enteras y dos partidas
-    cab(0,1.20,1.48,2.20,.34,2);for(const x of[.30,.90])tir(x,1.53,.34);if(!MESA){cab(1.20,2.40,1.48,1.838,.34,2);cab(1.20,2.40,1.842,2.20,.34,2);for(const x of[1.50,2.10])for(const y of[1.53,1.89])tir(x,y,.34)}
-    else{// microondas integrado en el alto pegado a la campana
-     cab(1.20,1.80,1.48,1.838,.34,1);cab(1.20,1.80,1.842,2.20,.34,1);tir(1.50,1.53,.34);tir(1.50,1.89,.34);cab(1.80,2.40,1.874,2.20,.34,1);tir(2.10,1.92,.34);
+    // altos
+    AM.altos(MESA);if(MESA){// microondas integrado en el alto pegado a la campana
      box(1.8015,1.482,0,2.3985,1.870,.336,'lacado',{r:.004});box(1.835,1.515,.334,2.235,1.838,.342,'pantalla',{r:.004});rod([2.222,1.555,.366],[2.222,1.80,.366],.006,'inox');for(const y of[1.58,1.775])rod([2.222,y,.340],[2.222,y,.366],.005,'inox',{seg:6});box(2.262,1.775,.335,2.375,1.815,.339,'pantalla',{plain:1,dens:.4});for(const y of[1.68,1.585])atE(2.318,y,.336,pi/2,0,0,()=>cyl(0,0,0,.020,.014,'inox',{seg:18,dens:.4}))}
-    box(.04,1.472,.10,2.36,1.479,.12,'led',{plain:1,dens:.2});for(const x of[.3,.9,1.5,2.1])L(x,1.45,.13,.03,WH,.18,{day:1});
+    semilla(771694244,2919123690,197976847,865523388);box(.04,1.472,.10,2.36,1.479,.12,'led',{plain:1,dens:.2});for(const x of[.3,.9,1.5,2.1])L(x,1.45,.13,.03,WH,.18,{day:1});
     // cosas de diario
     box(.18,.90,.08,.36,1.20,.22,'negro',{r:.02,seg:2});box(.17,1.09,.08,.37,1.21,.38,'negro',{r:.02,seg:2});box(.18,.90,.22,.36,.915,.40,'inox',{r:.004});cyl(.27,1.05,.32,.03,.04,'inox',{seg:18});mug(.27,.915,.32,'ceramica',0);if(!MESA)mug(.46,.90,.20,'terracota',1);
     for(let i=0;i<3;i++){cyl(1.40+i*.10,.90,.12,.042,.13+.03*i,'ceramica',{seg:24});cyl(1.40+i*.10,1.03+.03*i,.12,.043,.012,'roble',{seg:24,dens:.4})}herb(1.42,.90,.36,'terracota',.17);
@@ -667,11 +669,13 @@ room='terraza';
   if(STD){
   at(17.87,0,3.75,0,()=>{cyl(0,.71,0,.47,.03,'roble',{seg:48,b:.008,grain:0});lathe(0,0,0,[[0,0],[.22,0],[.22,.015],[.035,.04],[.03,.69],[.09,.71],[0,.71]],'negro',{seg:28});vase(0,.74,0,.8,'ceramica');branches(0,.91,0,6,.24,.15,'hoja',{l:.05});candle(.18,.74,.1,.04,.07);solid(-.42,-.42,.42,.42);for(let i=0;i<4;i++)chair(Math.sin(pi/4+i*pi/2)*.58,Math.cos(pi/4+i*pi/2)*.58,pi/4+i*pi/2,'tcrema')});
   sofaT();mesaT();
-  // jardinera del fondo
-  box(16.66,0,7.32,17.72,.42,7.72,'ceramica',{r:.015,seg:2});box(16.69,.40,7.35,17.69,.41,7.69,'tierra',{plain:1,dens:.4});for(const[x,h,n,m]of[[16.88,.75,9,'hoja'],[17.18,1.05,10,'hojaO'],[17.50,.7,9,'hoja']])branches(x,.40,7.52,n,h,.24,m,m==='hoja'?{l:.11,w:.045,k:9}:{l:.06,w:.018,k:18});solid(16.66,7.32,17.72,7.72);
+  // jardinera, junto al antepecho y enfrente del sofa (el hueco del fondo es del armario)
+  at(19.21,0,5.88,pi/2,()=>at(-17.19,0,-7.52,0,()=>{
+  box(16.66,0,7.32,17.72,.42,7.72,'ceramica',{r:.015,seg:2});box(16.69,.40,7.35,17.69,.41,7.69,'tierra',{plain:1,dens:.4});for(const[x,h,n,m]of[[16.88,.75,9,'hoja'],[17.18,1.05,10,'hojaO'],[17.50,.7,9,'hoja']])branches(x,.40,7.52,n,h,.24,m,m==='hoja'?{l:.11,w:.045,k:9}:{l:.06,w:.018,k:18});solid(16.66,7.32,17.72,7.72)}));
   plantPot(19.18,-.85,.18,.36,'ceramica',10,.6,.28,'hoja',{l:.12,w:.05,k:9});plantPot(19.15,6.95,.16,.34,'terracota',10,.55,.26,'hoja',{l:.12,w:.05,k:8});
   }
   sph(16.0+.7,0.9,-5,.01,'fachada',{seg:4,hs:3,dens:.1});cyl(17.4,2.585,4.2,.09,.035,'lacado',{dens:.5});cyl(17.4,2.58,4.2,.07,.006,'foco',{dens:.3});L(17.4,2.55,4.2,.06,WARM,1.6,{cone:1});cyl(17.4,2.585,6.6,.09,.035,'lacado',{dens:.5});cyl(17.4,2.58,6.6,.07,.006,'foco',{dens:.3});L(17.4,2.55,6.6,.06,WARM,1.6,{cone:1});
+  {const s=sd;at(18.42,0,8.05,pi,()=>AM.terraza(!STD));sd=s}
 }
 room='patio';
 // lado de atras: la fachada baja hasta el patio del edificio y por delante esta abierto (calle de los vecinos, tejados y mar)
@@ -694,23 +698,26 @@ const LISTA=[...SM,
  ['Cama 1','dormA',[-.02,.92,2.05,1.98],{y0:.0,y1:1.1}],['Cama 2','dormA',[-.02,2.27,2.10,3.34],{y0:.0,y1:1.1}],['Mesilla','dormA',[-.02,1.90,.45,2.36],{y1:1.1}],['Banco','dormA',[.40,-.02,1.70,.48],{y1:1.1}],['Planta','dormA',[-.05,3.40,.60,3.98]],['Alfombra','dormA',[.5,1.8,2.1,2.4],{y1:.03}],
  ['Cómoda','estudio',[3.44,1.35,3.92,2.68],{y1:1.4}],['Cama individual','estudio',[4.0,2.78,6.08,3.82],{y1:1.1}],['Mesilla','estudio',[5.62,2.38,6.08,2.85],{y1:1.1}],['Alfombra','estudio',[4.0,1.4,5.5,2.7],{y1:.03}],
  ['Taburete con toallas','banoP',!LAVP?[9.74,6.30,10.18,6.78]:[9.04,6.26,9.455,6.70]],['Cesta','banoP',!LAVP?[9.3,6.27,9.76,6.72]:[11.25,7.2,11.73,7.67],{y1:.68}],['Cesta de la ropa','bano2',[6.21,2.82,6.55,3.14]],
- ['Mesa de la terraza','terraza',[17.35,3.23,18.39,4.27],{y1:1.4}],['Sofá de la terraza','terraza',[16.62,4.80,17.66,6.96]],['Mesa baja de la terraza','terraza',[17.80,5.28,18.44,6.48]],['Jardinera','terraza',[16.44,7.05,17.98,8.04]],['Planta 1','terraza',[18.6,-1.13,19.45,-.35]],['Planta 2','terraza',[18.6,6.5,19.45,7.25]]];
+ ['Mesa de la terraza','terraza',[17.35,3.23,18.39,4.27],{y1:1.4}],['Sofá de la terraza','terraza',[16.62,4.80,17.66,6.96]],['Mesa baja de la terraza','terraza',[17.80,5.28,18.44,6.48]],['Jardinera','terraza',[18.74,5.10,19.75,6.66]],['Planta 1','terraza',[18.6,-1.13,19.45,-.35]],['Planta 2','terraza',[18.6,6.5,19.45,7.25]]];
 for(let i=0;i<4;i++){const a=pi/4+i*pi/2,x=17.87+Math.sin(a)*.58,z=3.75+Math.cos(a)*.58;LISTA.unshift(['Silla de terraza '+(i+1),'terraza',[x-.31,z-.31,x+.31,z+.31],{y1:.95}])}
 // puertas que se abren al tocarlas: bisagra y angulo
 for(const s of[0,1])LISTA.push(['Puerta del armario '+(s+1),'banoP',[0,0,0,0],{puerta:[AR.x+(s?AR.w:0)*Math.cos(AR.ry),AR.z+AR.d*Math.cos(AR.ry),s?1.72:-1.72]}]);
 if(ELE&&STD){LISTA.push(['Sofá en L','salon',[0,0,0,0],{}]);for(const n of['Sofá grande','Sofá pequeño'])LISTA.splice(LISTA.findIndex(m=>m[0]===n),1)}
 LISTA.push(['Lavadora y secadora','banoP',[0,0,0,0],{}]);
 if(MESA){for(const n of['Barra','Taburete 1','Taburete 2','Taburete 3'])LISTA.splice(LISTA.findIndex(m=>m[0]===n),1);if(STD)for(const n of['Mesa de cocina',...[1,2,3,4].map(i=>'Silla de cocina '+i)])LISTA.push([n,'cocina',[0,0,0,0],{}])}
+for(const f of AM.FRENTES)LISTA.push([f.n,f.sala||'cocina',[0,0,0,0],{puerta:f.puerta,cajon:f.cajon,par:f.par,txt:f.txt,con:f.con,todo:f.todo,tarde:1}]);
 if(STD)LISTA.push(['Espejo de cuerpo entero','principal',[0,0,0,0],{}]);
 // en los demas temas cada mueble se nombra al crearlo; la oficina, la cocina y los banos heredan los de aqui
-export const MUEBLES=STD?LISTA:[...KIT.muebles,...LISTA.filter(m=>CU.HEREDA.includes(m[1])&&!CU.SIN.includes(m[1]+'/'+m[0]))];
+export const MUEBLES=STD?LISTA:[...KIT.muebles,...LISTA.filter(m=>(m[3]?.tarde||CU.HEREDA.includes(m[1]))&&!CU.SIN.includes(m[1]+'/'+m[0]))];
 // los anadidos mas tarde van al final para no cambiar el numero de los demas
-MUEBLES.sort((a,b)=>(a[0]==='Espejo de cuerpo entero')-(b[0]==='Espejo de cuerpo entero'));
+const tarde=m=>m[3]?.tarde?2:m[0]==='Espejo de cuerpo entero'?1:0;MUEBLES.sort((a,b)=>tarde(a)-tarde(b));
 export const objetos=MUEBLES.map(([n,sala,c,o])=>({n,sala,c,o:o||{},px:(c[0]+c[2])/2,pz:(c[1]+c[3])/2,cb:null,luces:[],solidos:[]}));
 const E=.012,suyo=(n,sala)=>n==='-'?-1:objetos.findIndex(m=>m.n===n&&m.sala===sala);for(const q of out){q.g.computeBoundingBox();const b=q.g.boundingBox;q.obj=q.mu?suyo(q.mu,q.room):objetos.findIndex(m=>m.sala===q.room&&b.min.x>=m.c[0]-E&&b.max.x<=m.c[2]+E&&b.min.z>=m.c[1]-E&&b.max.z<=m.c[3]+E&&b.max.y<=(m.o.y1??2.6)&&b.min.y>=(m.o.y0??-1));if(['suelo','marfil_s','marfil_p','techo','lacado','crema','salvia'].includes(q.mat)&&b.min.y<.001&&(b.max.y<.0001||b.max.y===.08))q.obj=-1;
  if(q.obj>=0){const m=objetos[q.obj],h=m.cb??=[1e9,1e9,-1e9,-1e9];h[0]=Math.min(h[0],b.min.x);h[1]=Math.min(h[1],b.min.z);h[2]=Math.max(h[2],b.max.x);h[3]=Math.max(h[3],b.max.z)}}
 lights.forEach((l,i)=>{const[x,y,z]=l.p,k=luzM[i]?suyo(luzM[i],luzS[i]):objetos.findIndex(m=>x>m.c[0]&&x<m.c[2]&&z>m.c[1]&&z<m.c[3]&&y<(m.o.y1??2.45)&&(m.o.y1??9)>.1);if(k>=0)objetos[k].luces.push(i)});
 solids.forEach((s,i)=>{const x=(s[0]+s[2])/2,z=(s[1]+s[3])/2,k=solM[i]?suyo(solM[i],solS[i]):objetos.findIndex(m=>x>m.c[0]&&x<m.c[2]&&z>m.c[1]&&z<m.c[3]&&(m.o.y1??9)>.1&&s[2]-s[0]<=m.c[2]-m.c[0]+.1&&s[3]-s[1]<=m.c[3]-m.c[1]+.1);if(k>=0)objetos[k].solidos.push(i)});
 for(const m of objetos)if(m.o.puerta)[m.px,m.pz]=m.o.puerta;else if(m.cb&&m.cb[0]<1e8){m.px=(m.cb[0]+m.cb[2])/2;m.pz=(m.cb[1]+m.cb[3])/2}
+// un cajon que va dentro de otro mueble (la barra) se mueve con el
+for(const m of objetos)if(m.o.con){const i=objetos.findIndex(q=>q.n===m.o.con&&q.sala===m.sala);if(i>=0){m.con=i;m.px=objetos[i].px;m.pz=objetos[i].pz}}
 const rooms={};for(const k in R)rooms[k]={n:R[k].n,poly:R[k].poly};
 export{out,lights,solids,walls,rooms,solS,luzS};export const relatos=CU?structuredClone(CU.RELATOS):{};export const ventanas=globalThis.WIN,huecos=O.map(o=>({ax:o.ax,a:o.a,s:o.s,y:o.y,t:o.t}));

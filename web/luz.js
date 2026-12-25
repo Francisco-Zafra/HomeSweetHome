@@ -7,7 +7,8 @@ export const abreGeo=(g,d=0)=>{const b=g.b64 instanceof ArrayBuffer?g.b64:dec64(
 export const mueve=(o,t,x,z)=>{const c=Math.cos(t[2]||0),s=Math.sin(t[2]||0),a=x-o.p[0],b=z-o.p[1];return[o.p[0]+t[0]+a*c+b*s,o.p[1]+t[1]-a*s+b*c]};
 // escena completa en arrays planos para el trazador
 // usa: tema elegido en cada sala (por defecto, estandar)
-export function escena(D,geos,dist,usa={}){let nv=0,nt=0;for(const s of D.salas){nv+=geos[s].nv;for(const g of geos[s].gs)nt+=g[4]/3}
+export function escena(D,geos,dist0,usa={}){const dist={...dist0};D.objetos.forEach((o,i)=>{if(o.con>=0&&dist[o.con])dist[i]=dist[o.con]});// los cajones siguen a su mueble
+  let nv=0,nt=0;for(const s of D.salas){nv+=geos[s].nv;for(const g of geos[s].gs)nt+=g[4]/3}
   const P=new Float32Array(nv*3),N=new Float32Array(nv*3),L=new Float32Array(nv*2),F=new Int32Array(nt*3),FM=new Int32Array(nt*2),hojas={};let v=0,f=0;
   D.salas.forEach((s,si)=>{const G=geos[s],e=G.hi.map((h,i)=>(h-G.lo[i])/65535);for(let i=0;i<G.nv;i++){for(let k=0;k<3;k++){P[3*(v+i)+k]=G.lo[k]+G.P[3*i+k]*e[k];N[3*(v+i)+k]=G.N[3*i+k]/127}L[2*(v+i)]=G.L[2*i]/65535;L[2*(v+i)+1]=G.L[2*i+1]/65535}
     for(const[mat,v0,n,o,ni,w,,rg]of G.gs){const m=D.mats.indexOf(mat),I=w===2?new Uint16Array(G.b,o,ni):new Uint32Array(G.b,o,ni);

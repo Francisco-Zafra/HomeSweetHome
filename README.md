@@ -44,7 +44,7 @@ El botón con el sol y la hora abre el control de la luz:
 - El salón trae además dos versiones con un solo sofá en L, una por tema.
 - El baño principal tiene la lavadora y la secadora junto al lavabo, y otra versión con ellas enfrente.
 - La cocina tiene otra versión con mesa redonda y cuatro sillas en lugar de la barra.
-- Las puertas del armario del baño se abren al tocarlas.
+- Las puertas del armario del baño y todas las puertas y cajones de la cocina se abren al tocarlos y dicen qué se guarda dentro. En la cocina, el botón «Abrir todo» los abre a la vez.
 - En *Cuento de hadas* cada habitación tiene su historia, y muchos objetos también: se leen al tocarlos.
 
 ## Cambiar el diseño
