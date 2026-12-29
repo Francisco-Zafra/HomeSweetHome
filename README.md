@@ -37,6 +37,10 @@ El botón con el sol y la hora abre el control de la luz:
 - **Luces de casa**: en automático se encienden al anochecer; la entrada y el pasillo, que no tienen ventanas, las llevan siempre encendidas.
 - Por las ventanas se ve el barrio modelado a mano, con alturas y colores aproximados. No incluye obras futuras ni nubes o niebla reales.
 
+## Instalarla como app
+
+Desde la web publicada: en Android, menú de Chrome > **Instalar aplicación**; en iPhone, Compartir > **Añadir a pantalla de inicio**; en el ordenador, el icono de instalar de la barra de direcciones. Después abre sin internet, con las habitaciones y versiones que ya se hayan visto. Al publicar cambios se actualiza sola al abrirla, o avisa si ya estaba abierta.
+
 ## Verla con gafas de VR
 
 Botón **Entrar en VR** (en el móvil, **VR**). Solo aparece si el navegador lo admite.

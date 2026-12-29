@@ -3,7 +3,7 @@
 //   node fuente/servidor.mjs --red   tambien la red local (puerto 5174): ver es libre, guardar pide el PIN de la ventana
 import http from 'http';import fs from 'fs';import path from 'path';import os from 'os';import dgram from 'dgram';import {randomInt,randomBytes} from 'crypto';import {fileURLToPath} from 'url';import {exec} from 'child_process';
 const RED=process.argv.includes('--red'),WEB=path.join(path.dirname(fileURLToPath(import.meta.url)),'../web'),PTO=+process.env.PUERTO||(RED?5174:5173);
-const TIPO={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.wasm':'application/wasm'};
+const TIPO={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.wasm':'application/wasm','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 const VALE=/^(luz\/[A-Za-z0-9]+(-[a-z0-9]+)?_(dia|noche)(_dir)?\.webp|luz\.json|versiones\.json)$/;
 const PIN=RED?String(randomInt(0,1e6)).padStart(6,'0'):null,LLAVE=randomBytes(24).toString('hex');let fallos=0,cerrado=0;
 const privada=a=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a),propias=()=>Object.entries(os.networkInterfaces()).flatMap(([n,l])=>l.filter(i=>i.family==='IPv4'&&!i.internal&&privada(i.address)).map(i=>[i.address,n]));

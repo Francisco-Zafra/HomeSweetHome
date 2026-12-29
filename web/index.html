@@ -5,6 +5,9 @@
 <meta name="claude:search" content="Recorrido interactivo en 3D de una vivienda amueblada. Se camina por las habitaciones, se mueven los muebles, se elige entre el tema Estándar y el tema Cuento de hadas o una versión distinta por habitación, se cambia entre los tres suelos de roble del dossier, luz de día o de noche y la pared de la tele, y se ve la casa entera como maqueta. También: tour virtual, visita 3D, plano con muebles.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#cbd9e1">
+<link rel="icon" href="iconos/pestana-32.png" sizes="32x32" type="image/png"><link rel="icon" href="iconos/pestana.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="iconos/apple-180.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Casa"><meta name="mobile-web-app-capable" content="yes">
+<script src="pwa.js" defer></script>
 <style>
 @font-face{font-family:'Alegreya Sans';font-weight:400;font-display:swap;src:url(fuentes/alegreya-sans-400.woff2) format('woff2')}
 @font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(fuentes/alegreya-sans-500.woff2) format('woff2')}
@@ -56,6 +59,7 @@ canvas{display:block}#gl{position:absolute;inset:0;width:100%;height:100%;outlin
 @media(hover:hover){#salas button:hover,.acc button:hover{color:var(--bur)}#nav button:not([aria-pressed=true]):hover,#luz button:not([aria-pressed=true]):hover{background:var(--azulc)}.foto:hover span,#suelo button:hover{color:var(--bur)}}
 #abre{position:absolute;right:20px;bottom:20px;height:48px;padding:0 18px;background:var(--blanco);font-weight:700;z-index:1}.mide #abre,.edita #abre{display:none}
 #pista{position:absolute;left:0;right:0;bottom:26px;margin:auto;width:max-content;max-width:min(780px,86%);text-align:center;background:rgba(38,41,46,.86);color:#fff;padding:9px 16px 10px;font-size:17px;transition:opacity .5s;pointer-events:none}
+#nueva{position:absolute;left:0;right:0;bottom:26px;margin:auto;width:max-content;background:var(--tinta);color:#fff;padding:12px 18px 13px;z-index:3}#nueva b{margin-left:10px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 #joy{position:absolute;left:18px;bottom:18px;width:104px;height:104px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(38,41,46,.2);touch-action:none}
 #joy i{position:absolute;left:31px;top:31px;width:38px;height:38px;border-radius:50%;background:#fff}
 @media(hover:hover) and (pointer:fine){#joy{display:none}}
@@ -102,7 +106,7 @@ dialog div{display:flex;justify-content:flex-end;gap:20px;margin-top:22px}dialog
 #panel section{padding:16px 18px 0}#panel section:last-child{padding-bottom:20px}#panel .estilo.primero{padding-top:2px}
 #salas{grid-template-columns:1fr 1fr}#salas button{height:44px;font-size:18px}#salas button::before{top:12px;bottom:12px}
 .fotos{display:flex;gap:12px;overflow-x:auto;margin:0 -18px;padding:3px 18px;scrollbar-width:none}.foto{flex:0 0 142px}
-#pista{bottom:140px;max-width:78%}#abre{right:12px;bottom:18px;height:44px;padding:0 14px;z-index:2}[data-hoja=casa] #abre,[data-hoja=estilo] #abre,[data-hoja=luz] #abre{display:none}#joy{bottom:20px;z-index:2}
+#pista{bottom:140px;max-width:78%}#nueva{bottom:140px}#abre{right:12px;bottom:18px;height:44px;padding:0 14px;z-index:2}[data-hoja=casa] #abre,[data-hoja=estilo] #abre,[data-hoja=luz] #abre{display:none}#joy{bottom:20px;z-index:2}
 #cuento{left:0;right:0;bottom:0;width:auto;padding:16px 52px 18px 18px;z-index:2}
 #mide,#edita{padding:12px 18px calc(12px + var(--pie))}#mide p{min-height:68px}#mide p,#edita p{flex-basis:100%}#mide{gap:8px 10px}#mmodo{grid-auto-columns:auto}#mmodo button{padding:0 11px;font-size:16px}#mfin{margin-left:auto;padding:0 14px;font-size:16px}#edita{gap:4px 20px}#ok{margin-left:auto}
 }
@@ -116,7 +120,7 @@ dialog div{display:flex;justify-content:flex-end;gap:20px;margin-top:22px}dialog
 <canvas id="mini" aria-label="Plano: toca para elegir habitación"></canvas>
 <button id="lado" aria-controls="panel" aria-expanded="true" aria-label="Cerrar el panel" title="Cerrar el panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.500h18v15H3zM9 4.500v15"/><path id="ladof" d="M16.500 9l-3 3 3 3"/></svg></button>
 <button id="luz" data-hoja-de="luz" aria-expanded="false" aria-label="Sol, hora y luces"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><span id="bhora"></span></button>
-<div id="joy" aria-hidden="true"><i></i></div><button id="abre" hidden>Abrir todo</button><div id="pista" role="status"></div><div id="cuento" role="status" hidden></div></main>
+<div id="joy" aria-hidden="true"><i></i></div><button id="abre" hidden>Abrir todo</button><div id="pista" role="status"></div><button id="nueva" hidden>Hay una versión nueva.<b>Actualizar</b></button><div id="cuento" role="status" hidden></div></main>
 <aside id="panel" aria-label="Habitaciones y estilo">
 <div id="hojat"><span class="solocasa">Habitaciones</span><span class="estilo">Estilo</span><button id="cierra" aria-label="Ocultar las opciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
 <div id="cabeza" class="solocasa"><canvas id="plano" aria-label="Plano: toca una habitación para ir"></canvas></div>
