@@ -37,6 +37,20 @@ El botón con el sol y la hora abre el control de la luz:
 - **Luces de casa**: en automático se encienden al anochecer; la entrada y el pasillo, que no tienen ventanas, las llevan siempre encendidas.
 - Por las ventanas se ve el barrio modelado a mano, con alturas y colores aproximados. No incluye obras futuras ni nubes o niebla reales.
 
+## Verla con gafas de VR
+
+Botón **Entrar en VR** (en el móvil, **VR**). Solo aparece si el navegador lo admite.
+
+- **Gafas autónomas (Quest y similares):** abre la web publicada en el navegador de las gafas. Con la dirección de la red de casa no funciona: el navegador exige `https`.
+- **Móvil Android en un visor tipo Cardboard:** con Chrome y la web publicada. Se señala con la mirada y se toca la pantalla: suelo para ir, armarios para abrirlos, pared o techo para el menú. Solo se nota el giro de la cabeza, no los pasos. En iPhone no funciona.
+- **Gafas conectadas al ordenador:** también vale `Abrir casa.bat` con Chrome o Edge.
+- **Moverse:** señalar el suelo y gatillo para ir; palanca izquierda para caminar y derecha para girar. Señalar un armario o un cajón y gatillo para abrirlo.
+- **Menú (A, B, X o Y):** habitaciones, versiones, tema, suelo, pared de la tele, hora, estación, luces, medir y altura (de pie o sentado).
+- **Medir:** igual que en la web (mueble o hueco, y dos puntos), con las cotas a tamaño real en la habitación. El resultado y los botones van en la mano que no señala.
+- **Sin mandos:** pellizco con la mano derecha para ir o abrir, con la izquierda para el menú.
+- Todo está a tamaño real y a la altura de quien lleva las gafas.
+- **Mover muebles:** solo para probar. Se lleva el mueble con el gatillo apretado y se ve el hueco libre por cada lado. No se guarda: al salir de VR o cambiar de versión todo vuelve a su sitio. La luz de las lámparas no se recalcula.
+
 ## Versiones y temas
 
 - **Las fotos con el nombre de la habitación** (en el ordenador, en el panel de la izquierda; en el móvil, en «Estilo»): las versiones de esa habitación. «Nueva versión a partir de esta…» crea una copia para probar otra colocación; la de partida no se toca.

@@ -9,7 +9,8 @@ const $=i=>document.getElementById(i),SM=Math.min(1,matchMedia('(prefers-reduced
 const SUELOS=[['miel','Roble Miel'],['natur','Roble Natur'],['lijado','Roble Lijado']];
 const GC=.05,GX0=-.6,GZ0=-1.9,GW=412,GH=208;
 const st={suelo:'natur',luz:'dia',est:'verano',hora:10,lamp:'auto',tele:'piedra',usa:null,maqueta:false,edita:false};
-const movil=matchMedia('(pointer:coarse)').matches;
+const movil=matchMedia('(pointer:coarse)').matches||/Quest|OculusBrowser|Pico|Wolvic/i.test(navigator.userAgent);let VR,gafas=false;// gafas: materiales con sombras mas ligeras mientras dura el modo VR (vr.js)
+const cuadro=f=>VR?.activa?rd.xr.getSession().requestAnimationFrame(f):requestAnimationFrame(f);
 const rd=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
 // curva suave: conserva los medios y dobla las altas luces sin quemar ni virar el color
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`
@@ -33,7 +34,7 @@ function mat(id,room,D){const d=D.M[id],m=new T.MeshStandardMaterial({color:d.co
   if(d.glass){const g=new T.MeshBasicMaterial({color:'#dfeae6',transparent:true,opacity:.10,depthWrite:false});return g}
   const nm=d.floor?'suelo_'+st.suelo:d.tex;if(nm)m.map=tex(nm);
   if(d.n){m.normalMap=tex(d.n,false);const s=d.ns??.5;m.normalScale.set(s,s);if(d.nsz===0)m.normalMap=null}
-  if(id==='pantallaL')m.color.multiplyScalar(.7);if(d.scr){m.emissiveMap=m.map;m.color.set('#333')}m.lightMap=LZ.dia[room].e;m.lightMap.channel=1;m.userData={id,room,d};
+  if(id==='pantallaL')m.color.multiplyScalar(.7);if(d.scr){m.emissiveMap=m.map;m.color.set('#333')}m.lightMap=LZ.dia[room].e;m.lightMap.channel=1;m.userData={id,room,d};if(gafas)m.defines.GAFAS='';
   const P=D.rooms[room]?.poly,b=P?[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))]:[16.4,-1.2,60,8.1];
   const u={uMin:{value:new T.Vector3(b[0]-.02,-.02,b[1]-.02)},uMax:{value:new T.Vector3(b[2]+.02,room in D.rooms?2.52:12,b[3]+.02)},uProbe:{value:new T.Vector3(...sonda(room))},uNs:{value:d.nsz&&d.s?d.s[0]/d.nsz:1},uRng:{value:4},uDir:{value:null},uExt:{value:room==='terraza'||room==='patio'?1:0},uLmN:{value:NEGRO},uDirN:{value:NEGRO},uRngN:{value:0},uLamp:{value:0},uMedC:{value:1},uVa:{value:null},uVb:{value:null},uVlo:{value:null},uVhi:{value:null},...(room==='cocina'?{uHall:hallCoc}:{})};{const v=SO.volumen(room==='patio'?'terraza':room);u.uVa.value=v.a;u.uVb.value=v.b;u.uVlo.value=v.lo;u.uVhi.value=v.hi}m.userData.u=u;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,uni,SO.uni,u);
@@ -103,12 +104,14 @@ function decorado(){
 // ---------- espejos planos (solo se calculan si se ven)
 function espejo(g,room){const n=new T.Vector3(),c=new T.Vector3(),fija=()=>{n.fromBufferAttribute(g.attributes.normal,0).normalize();c.copy(g.boundingSphere.center)};fija();const rt=new T.WebGLRenderTarget(512,768,{samples:movil?0:4,type:T.HalfFloatType}),mx=new T.Matrix4(),vc=new T.PerspectiveCamera();
   const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{t:{value:rt.texture},m:{value:mx}},vertexShader:'uniform mat4 m;varying vec4 u;void main(){u=m*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D t;varying vec4 u;void main(){gl_FragColor=vec4(texture2DProj(t,u).rgb*.93,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));
-  m.fija=fija;m.tira=()=>rt.dispose();let dentro=false;
-  m.onBeforeRender=(r,s,k)=>{if(dentro||r.getRenderTarget()||st.maqueta)return;const cp=k.getWorldPosition(new T.Vector3()),v=c.clone().sub(cp);if(v.dot(n)>0||v.length()>9)return;
-    const e=new T.Vector3(0,0,-1).applyQuaternion(k.quaternion).add(cp),pr=p=>p.clone().addScaledVector(n,-2*p.clone().sub(c).dot(n));vc.position.copy(pr(cp));vc.up.copy(new T.Vector3(0,1,0).applyQuaternion(k.quaternion).reflect(n));vc.lookAt(pr(e));vc.near=k.near;vc.far=k.far;vc.updateMatrixWorld();vc.projectionMatrix.copy(k.projectionMatrix);
+  m.fija=fija;m.n=n;m.c=c;m.ojos=null;m.tira=()=>{rt.dispose();m.ojos?.forEach(o=>o.rt.dispose())};let dentro=false;
+  // en VR vr.js calcula antes un reflejo por ojo y aqui solo se elige el que toca
+  m.onBeforeRender=(r,s,k)=>{if(dentro||st.maqueta)return;if(VR?.activa){const i=r.xr.enabled?r.xr.getCamera().cameras.indexOf(k):-1,o=m.ojos?.[i],U=m.material.uniforms;if(o){U.t.value=o.rt.texture;U.m.value=o.mx;m.material.uniformsNeedUpdate=true}return}if(!r.getRenderTarget()){m.material.uniforms.t.value=rt.texture;m.material.uniforms.m.value=mx;m.refleja(r,s,k,rt,mx)}};
+  m.refleja=(r,s,k,rt,mx)=>{const cp=new T.Vector3().setFromMatrixPosition(k.matrixWorld),kq=new T.Quaternion().setFromRotationMatrix(k.matrixWorld),v=c.clone().sub(cp);if(v.dot(n)>0||v.length()>9)return false;
+    const e=new T.Vector3(0,0,-1).applyQuaternion(kq).add(cp),pr=p=>p.clone().addScaledVector(n,-2*p.clone().sub(c).dot(n));vc.position.copy(pr(cp));vc.up.copy(new T.Vector3(0,1,0).applyQuaternion(kq).reflect(n));vc.lookAt(pr(e));vc.near=k.near;vc.far=k.far;vc.updateMatrixWorld();vc.projectionMatrix.copy(k.projectionMatrix);vc.projectionMatrix.elements[8]*=-1;
     mx.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
     const pl=new T.Plane().setFromNormalAndCoplanarPoint(n,c).applyMatrix4(vc.matrixWorldInverse),cl=new T.Vector4(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant),pm=vc.projectionMatrix,q=new T.Vector4((Math.sign(cl.x)+pm.elements[8])/pm.elements[0],(Math.sign(cl.y)+pm.elements[9])/pm.elements[5],-1,(1+pm.elements[10])/pm.elements[14]);cl.multiplyScalar(2/cl.dot(q));pm.elements[2]=cl.x;pm.elements[6]=cl.y;pm.elements[10]=cl.z+1-.003;pm.elements[14]=cl.w;
-    dentro=true;m.visible=false;const tm=r.toneMapping,xr=r.shadowMap.autoUpdate;r.setRenderTarget(rt);r.clear();r.render(s,vc);r.setRenderTarget(null);m.visible=true;dentro=false};return m}
+    dentro=true;m.visible=false;const t0=r.getRenderTarget(),xr=r.xr.enabled;r.xr.enabled=false;r.setRenderTarget(rt);r.clear();r.render(s,vc);r.setRenderTarget(t0);r.xr.enabled=xr;m.visible=true;dentro=false;return true};return m}
 // ---------- muebles: cada uno es un tramo de vertices que se desplaza y gira. dist[i]=[dx,dz,giro,quitado]
 // puertas y cajones: ab[i] va de 0 (cerrado) a 1 (abierto). Un cajon con dueno (con) sigue a su mueble
 const ab={};const donde=i=>{const O=D.objetos[i],f=ab[i]||0;if(!O.puerta)return dist[i]||[0,0,0,0];if(!O.cajon)return[0,0,O.puerta*f,0];const m=dist[O.con]||[0,0,0,0],c=Math.cos(m[2]),s=Math.sin(m[2]),[x,z]=O.cajon;return[m[0]+(x*c+z*s)*f,m[1]+(-x*s+z*c)*f,m[2],m[3]]};
@@ -174,7 +177,7 @@ const ray=new T.Raycaster();
 // puertas y cajones: se abren y cierran al tocarlos, o todos a la vez con el boton
 const abierta={},hojas=()=>st.maqueta||!D?[]:D.objetos.map((o,i)=>i).filter(i=>D.objetos[i].puerta&&D.objetos[i].sala===sala&&(D.objetos[i].t||'estandar')===temaDe(sala));
 // al abrir todo, los cajones de arriba salen menos para que se vea lo que hay en los de abajo
-function abre(l,b,todos){const hasta=i=>b&&todos?D.objetos[i].todo||1:b;const t0=performance.now(),k0=base(sala),de={};for(const i of l){de[i]=ab[i]||0;abierta[i]=b}const f=()=>{l=l.filter(i=>abierta[i]===b);if(base(D.objetos[l[0]]?.sala||'')!==k0)return;const k=SM?1:Math.min(1,(performance.now()-t0)/450),e=k*k*(3-2*k);for(const i of l){ab[i]=de[i]+(hasta(i)-de[i])*e;coloca(i,donde(i),k<1)}pinta();if(k<1)requestAnimationFrame(f)};f();botonAbre()}
+function abre(l,b,todos){const hasta=i=>b&&todos?D.objetos[i].todo||1:b;const t0=performance.now(),k0=base(sala),de={};for(const i of l){de[i]=ab[i]||0;abierta[i]=b}const f=()=>{l=l.filter(i=>abierta[i]===b);if(base(D.objetos[l[0]]?.sala||'')!==k0)return;const k=SM?1:Math.min(1,(performance.now()-t0)/450),e=k*k*(3-2*k);for(const i of l){ab[i]=de[i]+(hasta(i)-de[i])*e;coloca(i,donde(i),k<1)}pinta();if(k<1)cuadro(f)};f();botonAbre()}
 function abrePuerta(i){const b=abierta[i]?0:1,O=D.objetos[i];if(b&&O.par){const j=D.objetos.findIndex(o=>o.n===O.par&&o.sala===O.sala&&o.t===O.t);if(abierta[j])abre([j],0)}/* correderas: solo se abre una hoja a la vez */abre([i],b);return b}
 function botonAbre(){const l=hojas(),q=$('abre');q.hidden=l.length<3;q.textContent=l.some(i=>abierta[i])?'Cerrar todo':'Abrir todo'}
 $('abre').onclick=()=>{const l=hojas(),b=l.some(i=>abierta[i])?0:1;cierraCuento();quitaPista();abre(b?l:l.filter(i=>abierta[i]||ab[i]),b,1)};
@@ -207,7 +210,7 @@ for(const g of['suelo','tele'])$(g).addEventListener('click',e=>{const b=e.targe
 // ---------- hora y estacion
 let hT,hC=0;function marcaHora(){const s=SO.est,[a,b]=salidaPuesta(st.est);$('hora').value=st.hora;$('thora').textContent=$('bhora').textContent=textoHora(st.hora);$('dhora').textContent=ESTACIONES[st.est].dia+'. El sol sale a las '+textoHora(a)+' y se pone a las '+textoHora(b)+'.';$('luz').classList.toggle('denoche',s.alt<-1);UI?.arco(st.est,st.hora,posSol,a,b)}
 // mientras se arrastra solo cambia la luz; al soltar se rehacen los reflejos
-async function cambiaLuz(){const yo=++hC,falta=SO&&!LZ.noche.salon&&st.lamp!=='no';await luz();if(yo!==hC)return;fijaSala(null);clearTimeout(hT);hT=setTimeout(()=>{for(const k in sondas)sondas[k].mal=true;guarda();daElSol();pinta()},260);pinta()}
+async function cambiaLuz(){const yo=++hC,falta=SO&&!LZ.noche.salon&&st.lamp!=='no';await luz();if(yo!==hC)return;fijaSala(null);clearTimeout(hT);hT=setTimeout(()=>{for(const k in sondas)sondas[k].mal=true;guarda();if(!VR?.activa)daElSol();pinta()},260);pinta()}
 let hP=0;$('hora').addEventListener('input',e=>{st.hora=+e.target.value;$('thora').textContent=$('bhora').textContent=textoHora(st.hora);if(!hP)hP=requestAnimationFrame(()=>{hP=0;cambiaLuz()})});
 for(const[g,k]of[['estacion','est'],['lamparas','lamp']])$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;st[k]=b.dataset.v;marca();cambiaLuz()});
 // en que habitaciones entra el sol ahora: rayos desde cada ventana
@@ -248,20 +251,24 @@ $('tema').addEventListener('change',async e=>{const q=e.target.value;const w=[..
   else if(q==='-'){if(act&&await pide('Eliminar «'+act.n+'»','Solo se borra la combinación; las versiones de cada habitación siguen ahí.',null,'Eliminar')){V.temas=V.temas.filter(t=>t!==act);guardaV();ponVersiones()}}
   else if(w)cambia(Object.fromEntries(D.salas.map(s=>[s,w.usa?w.usa[s]:D.geo[cl(s,w.id)]?w.id:'estandar'])),'Preparando «'+w.n+'»…')});
 // ---------- bucle
-let W=0,H=0,ME,UI;function tam(){W=gl.parentElement.clientWidth;H=gl.parentElement.clientHeight;rd.setPixelRatio(Math.min(devicePixelRatio,movil?1.75:2));rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=st.maqueta?38:(W/H<.8?76:62);cam.updateProjectionMatrix();if(D)dibujaPlano();ME?.tam();pinta()}
-const ro=new ResizeObserver(()=>{if(gl.parentElement.clientWidth!==W||gl.parentElement.clientHeight!==H){tam();if(listo){sucio=0;dibuja()}}});ro.observe($('ver'));
-let ant=0;function paso(t){const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;if(!D||!listo)return;
+let W=0,H=0,ME,UI;function tam(){if(VR?.activa)return;W=gl.parentElement.clientWidth;H=gl.parentElement.clientHeight;rd.setPixelRatio(Math.min(devicePixelRatio,movil?1.75:2));rd.setSize(W,H,false);cam.aspect=W/H;cam.fov=st.maqueta?38:(W/H<.8?76:62);cam.updateProjectionMatrix();if(D)dibujaPlano();ME?.tam();pinta()}
+const ro=new ResizeObserver(()=>{if(!VR?.activa&&(gl.parentElement.clientWidth!==W||gl.parentElement.clientHeight!==H)){tam();if(listo){sucio=0;dibuja()}}});ro.observe($('ver'));
+// los ojos se van haciendo a la luz de cada sala
+function adapta(dt){const k=1-Math.exp(-dt*3.2);if(Math.abs(ex-exM)>.004*exM||uni.uWB.value.distanceTo(wbM)>.004*wbM.length()||Math.abs(uni.uA.value-aM)>.003){ex+=(exM-ex)*k;uni.uWB.value.lerp(wbM,k);uni.uA.value+=(aM-uni.uA.value)*k;pinta()}}
+let ant=0;function paso(t,marco){const dt=Math.max(0,Math.min(.05,(t-ant)/1000||.016));ant=t;if(!D||!listo)return;if(marco&&VR?.activa){VR.cuadro(dt,marco);return}
   if(!st.maqueta){const K=k=>tecl.has(k)?1:0;let f=K('w')+K('arrowup')-K('s')-K('arrowdown')-jo.y,l=K('d')-K('a')+jo.x;const g=K('arrowleft')+K('q')-K('arrowright')-K('e');if(g){yo.yaw+=g*1.7*dt;pinta()}
     const v=K('shift')?2.6:1.55;let tx=(-Math.sin(yo.yaw)*f+Math.cos(yo.yaw)*l)*v,tz=(-Math.cos(yo.yaw)*f-Math.sin(yo.yaw)*l)*v;
     if(yo.meta){while(yo.meta.length&&Math.hypot(yo.meta[0][0]-yo.x,yo.meta[0][1]-yo.z)<.16)yo.meta.shift();if(!yo.meta.length)yo.meta=null;else{const q=yo.meta[Math.min(2,yo.meta.length-1)],dx=q[0]-yo.x,dz=q[1]-yo.z,d=Math.hypot(dx,dz);tx=dx/d*1.7;tz=dz/d*1.7;yo.atasco=Math.hypot(yo.vx,yo.vz)<.05?(yo.atasco||0)+dt:0;if(yo.meta.length>4&&!pts.size){let w=Math.atan2(-(yo.meta[4][0]-yo.x),-(yo.meta[4][1]-yo.z))-yo.yaw;w=Math.atan2(Math.sin(w),Math.cos(w));yo.yaw+=w*Math.min(1,dt*2.2)}}}
     const s=1-Math.exp(-dt*11);yo.vx+=(tx-yo.vx)*s;yo.vz+=(tz-yo.vz)*s;if(Math.hypot(yo.vx,yo.vz)>.01){const[a,b]=choca(yo.x+yo.vx*dt,yo.z+yo.vz*dt);if(yo.meta&&Math.hypot(a-yo.x,b-yo.z)<.0004)yo.meta=null;yo.x=a;yo.z=b;const k=dondeEstoy(a,b);if(k&&k!==sala)fijaSala(k);else mira();pinta()}}
-  const k=1-Math.exp(-dt*3.2);if(Math.abs(ex-exM)>.004*exM||uni.uWB.value.distanceTo(wbM)>.004*wbM.length()||Math.abs(uni.uA.value-aM)>.003){ex+=(exM-ex)*k;uni.uWB.value.lerp(wbM,k);uni.uA.value+=(aM-uni.uA.value)*k;pinta()}
+  adapta(dt);
   if(sucio<=0)return;sucio--;dibuja()}
 let somMal=false;function dibuja(){if(somMal&&SO){somMal=false;SO.sombras()}if(st.maqueta){const s=Math.sin(orb.b),r=orb.r;cam.position.set(orb.x+Math.sin(orb.a)*s*r,Math.cos(orb.b)*r,orb.z+Math.cos(orb.a)*s*r);cam.lookAt(orb.x,.4,orb.z)}else{cam.position.set(yo.x,ALT,yo.z);cam.rotation.set(yo.pitch,yo.yaw,0)}
   cam.updateMatrixWorld();const cerca=st.maqueta?null:sala;const mal=st.edita&&ED.ocupado()?null:[cerca,'salon','hall',...Object.keys(D.rooms),'terraza'].find(q=>q&&(!sondas[q]||sondas[q].mal));if(mal){capturaSonda(mal);sucio=Math.max(sucio,1)}
-  SO.cielo.position.copy(cam.position);{const N=st.luz==='noche',K=Math.min(1,.42/mezcla('terraza').med/ex*(N?.6:1));uTer.value.set(...(st.maqueta?lg('terraza').map(f=>Math.exp(f)*.8):Fc.map(f=>K*Math.exp(uni.uA.value*f))));SO.ub.uV.value=SO.ojo/Math.max(ex,.05)}for(const m of mallas){const q=m.material.userData.em;if(q)m.material.emissiveIntensity=Math.min(1.3,q[0]*(st.luz==='noche'?.42:.30))/ex}rd.toneMappingExposure=ex;rd.render(sc,cam);dibujaPlano();ME?.dibuja()}
+  entorno(cam.position);rd.render(sc,cam);dibujaPlano();ME?.dibuja()}
+// cielo, exposicion y lamparas, vistos desde donde estan los ojos
+function entorno(ojos){SO.cielo.position.copy(ojos);{const N=st.luz==='noche',K=Math.min(1,.42/mezcla('terraza').med/ex*(N?.6:1));uTer.value.set(...(st.maqueta?lg('terraza').map(f=>Math.exp(f)*.8):Fc.map(f=>K*Math.exp(uni.uA.value*f))));SO.ub.uV.value=SO.ojo/Math.max(ex,.05)}for(const m of mallas){const q=m.material.userData.em;if(q)m.material.emissiveIntensity=Math.min(1.3,q[0]*(st.luz==='noche'?.42:.30))/ex}rd.toneMappingExposure=ex}
 let listo=false,ED;
-window.casa={get SO(){return SO},cambiaLuz,yo,st,orb,ve,dibuja,maqueta,rd,cam,luz,fijaSala,ponSuelo,ponTele,capturaSonda,ruta,coloca,abre,hojas,donde,ab,cambia,viste,clave,mallas,sondas,toca,get V(){return V},get D(){return D},get dist(){return dist},get ED(){return ED},stop(){listo=false}};
+window.casa={get SO(){return SO},cambiaLuz,yo,st,orb,ve,dibuja,maqueta,rd,cam,luz,fijaSala,ponSuelo,ponTele,capturaSonda,ruta,coloca,abre,hojas,donde,ab,cambia,viste,clave,mallas,sondas,toca,get V(){return V},get D(){return D},get dist(){return dist},get ED(){return ED},get VR(){return VR},get ME(){return ME},stop(){listo=false}};
 try{marca();const J=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(u);return r.json()});let api;[D,LDT,V,api]=await Promise.all([J('data/casa.json'),J('data/luz.json'),J('data/versiones.json').catch(()=>({versiones:{},dist:{},temas:[]})),J('api/hola').catch(()=>null)]);local=!!api?.ok;conPin=!!api?.pin;V0=structuredClone(V);
   // solo se edita con el servidor de fuente/ delante; publicada en internet, la casa es de solo lectura y no guarda nada
   if(LIBRE&&!local)try{const g=JSON.parse(localStorage.getItem('casa-versiones'));if(g?.versiones&&g.inicio===V.inicio)V=g}catch{}
@@ -272,6 +279,11 @@ try{marca();const J=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error
   if(local||LIBRE)$('mueve').onclick=async()=>{if(await pidePin())ED.entra()};else $('app').classList.add('solover');
   UI=iniciaInterfaz({$,st,D,pinta,sala:()=>sala,foto:(s,id)=>cl(s,versiones(s).find(v=>v.id===id)?.tema||'estandar'),fotoTema:id=>{const u=V.temas.find(t=>t.id===id)?.usa.salon;return cl('salon',u?versiones('salon').find(v=>v.id===u)?.tema||'estandar':id)}});
   ME=iniciaMedidas({T,D,$,st,cam,gl,mallas,espejos,movil,pinta,tam,dibuja,cierraCuento});
+  // el modo VR solo se carga en navegadores que lo admiten
+  if(navigator.xr)import('./vr.js').then(m=>{VR=m.iniciaVR({$,rd,sc,cam,D,st,yo,mallas,espejos,ray,uni,PUNTOS,NOM,SUELOS,choca,cel,dondeEstoy,fijaSala,mira,adapta,entorno,pista,marca,guarda,ponSuelo,ponTele,cambiaLuz,cambia,versiones,ver,abrePuerta,tam,cl,sala:()=>sala,listo:()=>listo,temaDe,
+    foto:(s,id)=>cl(s,versiones(s).find(v=>v.id===id)?.tema||'estandar'),sondaMala:()=>[sala,'salon','hall',...Object.keys(D.rooms),'terraza'].find(q=>!sondas[q]||sondas[q].mal),capturaSonda,sombras:()=>{if(somMal){somMal=false;SO.sombras()}},
+    // sale de la maqueta, de medir y de mover antes de ponerse las gafas, y cambia la calidad de las sombras
+    medidas:()=>ME.vr,coloca,donde,contorno,hazRejilla,dist,prepara(){if(st.mide)$('mfin').click();ED.para();if(st.maqueta)maqueta(false,true);UI.hoja('');cierraCuento();quitaPista()},calidad(b){gafas=b;for(const m of mallas)if(m.material.lightMap){if(b)m.material.defines.GAFAS='';else delete m.material.defines.GAFAS;m.material.needsUpdate=true}}})}).catch(e=>console.error(e));
   await luz(true);await viste();await luz();$('ct').textContent='Colocando los muebles…';await Promise.all(Object.values(TX).map(t=>t.listo));$('cb').style.setProperty('--p',1);fijaSala('salon',true);ponVersiones();tam();ED.pendientes();setTimeout(daElSol,1200);setTimeout(()=>{if(st.lamp==='auto')faltaLuz('noche').then(ponLuz)},2500);
   sucio=20;listo=true;rd.setAnimationLoop(paso);$('carga').style.opacity=0;setTimeout(()=>$('carga').remove(),750);if(relato(sala))alEntrar();else pista(movil?'Toca el suelo para caminar y arrastra para mirar. Toca el plano para cambiar de habitación.':'Flechas o WASD para caminar, arrastra para mirar. Toca el plano para cambiar de habitación.')
 }catch(e){console.error(e);$('ct').textContent='No se ha podido cargar la casa. Recarga la página; si sigue igual, prueba con otro navegador.'}

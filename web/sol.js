@@ -24,10 +24,10 @@ export function iniciaSol(c){const{rd,sc,mallas,espejos,movil}=c;
   for(const P of[...Object.values(c.D.rooms).map(r=>r.poly),[[16.43,8.05],[16.43,2.7]],[[18.4,-1.41]]])for(const[x,z]of P)for(const a of[-1,1])for(const b of[-1,1])if(!c.dentro(x+a*.055,z+b*.055)&&!c.D.O.some(o=>{const[u,v]=o.ax==='x'?[x+a*.055,z+b*.055]:[z+b*.055,x+a*.055];return u>o.a[0]-.02&&u<o.a[1]+.02&&v>o.s[0]-.05&&v<o.s[1]+.05}))forj.add(new T.Mesh(new T.BoxGeometry(.10,2.6,.10).translate(x+a*.055,1.3,z+b*.055)));
   forj.visible=false;sc.add(forj);
   const FUERA=new Set(['foco','cristal','tul','bombilla','led','ledC','ledV','ledT']);
-  function sombras(){const v=uni.uSolD.value;if(uni.uSolC.value.x<=0)return;const t0=rd.getRenderTarget(),cl=rd.clippingPlanes,am=rd.shadowMap.autoUpdate;rd.clippingPlanes=[];
+  function sombras(){const v=uni.uSolD.value;if(uni.uSolC.value.x<=0)return;const t0=rd.getRenderTarget(),cl=rd.clippingPlanes,xr=rd.xr.enabled;rd.clippingPlanes=[];rd.xr.enabled=false;
     const e=encuadra(v,[-.5,-.25,-1.75,19.75,3.0,8.45],45);uni.uEsc.value.set(...e);uni.uMatS.value.multiplyMatrices(cs.projectionMatrix,cs.matrixWorldInverse);
     const vis=[],todo=new Set([...mallas,...espejos]);for(const o of sc.children){vis.push([o,o.visible]);o.visible=o===forj||todo.has(o)&&!FUERA.has(o.id_)&&!o.material.userData?.d?.glass}const om=sc.overrideMaterial;sc.overrideMaterial=prof;rd.setRenderTarget(RS);rd.clear();rd.render(sc,cs);sc.overrideMaterial=om;for(const[o,q]of vis)o.visible=q;
-    encuadra(v,[5,-9.6,-45,85,2,85],160);ub.uMatB.value.multiplyMatrices(cs.projectionMatrix,cs.matrixWorldInverse);rd.setRenderTarget(RB);rd.clear();rd.render(s2,cs);rd.setRenderTarget(t0);rd.clippingPlanes=cl}
+    encuadra(v,[5,-9.6,-45,85,2,85],160);ub.uMatB.value.multiplyMatrices(cs.projectionMatrix,cs.matrixWorldInverse);rd.setRenderTarget(RB);rd.clear();rd.render(s2,cs);rd.setRenderTarget(t0);rd.clippingPlanes=cl;rd.xr.enabled=xr}
   // ---- rebote: una rejilla 3D por sala que se remezcla para la hora elegida
   const vol={},vacio=()=>{const t=new T.Data3DTexture(new Uint16Array(4),1,1,1);t.format=T.RGBAFormat;t.type=T.HalfFloatType;t.needsUpdate=true;return t};let info=null,bin=null;const H=T.DataUtils.toHalfFloat;
   function volumen(k){if(vol[k])return vol[k];const q=info?.salas[k];if(!q)return vol[k]={a:vacio(),b:vacio(),lo:V3(),hi:new T.Vector3(1,1,1),n:0};const[nx,ny,nz]=q.n,mk=()=>{const t=new T.Data3DTexture(new Uint16Array(nx*ny*nz*4),nx,nz,ny);t.format=T.RGBAFormat;t.type=T.HalfFloatType;t.minFilter=t.magFilter=T.LinearFilter;t.unpackAlignment=1;return t};return vol[k]={a:mk(),b:mk(),lo:new T.Vector3(q.b[0],q.b[1],q.b[2]),hi:new T.Vector3(q.b[3],q.b[4],q.b[5]),n:nx*ny*nz,q}}
@@ -51,7 +51,14 @@ export const SOLFRAG=`uniform vec3 uSolC,uSolD,uEsc,uCie;uniform mat4 uMatS;unif
 // la entrada y el pasillo, que no tienen ventanas
 float enHall(vec3 p){vec2 q=p.xz;vec2 a=max(max(vec2(7.73,0.)-q,q-vec2(11.73,1.35)),0.),b=max(max(vec2(10.78,1.35)-q,q-vec2(11.73,4.45)),0.),c=max(max(vec2(3.46,0.)-q,q-vec2(7.59,.95)),0.);return 1.-smoothstep(.10,1.25,min(length(a),min(length(b),length(c))));}
 float solEn(vec3 p,vec3 n,float nl){vec4 q=uMatS*vec4(p+n*(.006+.016*(1.-nl)),1.);vec3 s=q.xyz*.5+.5;if(any(lessThan(s.xy,vec2(.001)))||any(greaterThan(s.xy,vec2(.999))))return 1.;
- float z=s.z-.00016-.0003*(1.-nl),a=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),zb=0.,c=0.;vec2 e=1./uEsc.xy;
+ float z=s.z-.00016-.0003*(1.-nl);
+#ifdef GAFAS
+ // con gafas: ocho muestras fijas, sin grano (un grano distinto en cada ojo molesta)
+ float g=0.;vec2 k=.016/uEsc.xy;for(int i=0;i<8;i++){float r=sqrt((float(i)+.5)/8.),h=2.39996*float(i);g+=step(z,texture2D(uSomS,s.xy+vec2(cos(h),sin(h))*r*k).r);}return g/8.;
+#else
+ float a=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),zb=0.,c=0.;vec2 e=1./uEsc.xy;
  for(int i=0;i<8;i++){float r=sqrt((float(i)+.5)/8.)*.055,h=a+2.39996*float(i);float d=texture2D(uSomS,s.xy+vec2(cos(h),sin(h))*r*e).r;if(d<z){zb+=d;c+=1.;}}
- if(c<.5)return 1.;float w=clamp((z-zb/c)*uEsc.z*.0048,.004,.06),o=0.;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.)*w,h=a+2.39996*float(i);o+=step(z,texture2D(uSomS,s.xy+vec2(cos(h),sin(h))*r*e).r);}return o/16.;}
+ if(c<.5)return 1.;float w=clamp((z-zb/c)*uEsc.z*.0048,.004,.06),o=0.;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.)*w,h=a+2.39996*float(i);o+=step(z,texture2D(uSomS,s.xy+vec2(cos(h),sin(h))*r*e).r);}return o/16.;
+#endif
+}
 `;

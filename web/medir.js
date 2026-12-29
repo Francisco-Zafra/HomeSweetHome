@@ -1,7 +1,7 @@
 // Medir: toca un mueble y salen sus medidas, toca el suelo y sale el hueco libre, o mide entre dos puntos. No cambia nada de la casa.
 export function iniciaMedidas(c){const{T,D,$,st,cam,gl,mallas,espejos}=c,cv=$('cotas'),g=cv.getContext('2d');
-  let modo='mueble',cosas=null,A=null,W=0,H=0;const ray=new T.Raycaster(),V=(x,y,z)=>new T.Vector3(x,y,z),cm=m=>Math.round(m*100);
-  const di=(t,x)=>{const p=$('mt'),b=document.createElement('b');b.textContent=t;p.replaceChildren(b,x)};
+  let modo='mueble',cosas=null,A=null,W=0,H=0,texto=['',''];const ray=new T.Raycaster(),V=(x,y,z)=>new T.Vector3(x,y,z),cm=m=>Math.round(m*100);
+  const di=(t,x)=>{texto=[t,x];const p=$('mt'),b=document.createElement('b');b.textContent=t;p.replaceChildren(b,x)};
   const ayuda=()=>modo==='mueble'?di('Medir','Toca un mueble o una pared para ver sus medidas, o el suelo para ver el hueco libre.'):di('Dos puntos','Toca el primer punto. Cerca de una esquina o un borde, se ajusta solo.');
   const rango=(m,v)=>m.rg.find(([,a,n])=>v>=a&&v<a+n)?.[0]??-1;
   const golpes=e=>{const r=gl.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);ray.far=60;return ray.intersectObjects([...mallas,...espejos].filter(m=>m.visible),false).filter(h=>!st.maqueta||h.point.y<2.44)};
@@ -37,19 +37,24 @@ export function iniciaMedidas(c){const{T,D,$,st,cam,gl,mallas,espejos}=c,cv=$('c
   const esPared=(p,n)=>D.walls.some(([a,b,d,e])=>{const x=Math.max(Math.min(a,d),Math.min(Math.max(a,d),p.x)),z=Math.max(Math.min(b,e),Math.min(Math.max(b,e),p.z));return Math.hypot(p.x-x,p.z-z)<.03&&(Math.abs(n.x)>.9?Math.abs(a-d)<.01:Math.abs(b-e)<.01)});
 
   // ---- hueco libre desde un punto del suelo, contra lo que hay de verdad a varias alturas
-  function hueco(p){const L=mallas.filter(m=>m.visible&&m.id_!=='foco'),mide=(x,z)=>{let k=20;for(const y of[.14,.35,.6,.85,1.2]){ray.set(V(p.x,y,p.z),V(x,0,z));ray.far=k;const h=ray.intersectObjects(L,false)[0];if(h)k=Math.min(k,h.distance)}
+  const lanza=(o,d,k,L)=>{ray.set(o,d);ray.far=k;return ray.intersectObjects(L,false)[0]};
+  function hueco(p,lz){const L=mallas.filter(m=>m.visible&&m.id_!=='foco'),mide=(x,z)=>{let k=20;for(const y of[.14,.35,.6,.85,1.2]){const h=lz(V(p.x,y,p.z),V(x,0,z),k,L);if(h)k=Math.min(k,h.distance)}
       // un vano de paso cuenta como final: se mide hasta la linea de la pared
       for(const o of D.O){if(o.y[0]>.01||(o.ax==='x')!==(x!==0))continue;const[q,w,s]=x?[p.x,p.z,x]:[p.z,p.x,z];if(w<o.s[0]||w>o.s[1])continue;const d=s>0?Math.min(...o.a)-q:q-Math.max(...o.a);if(d>.02)k=Math.min(k,d)}return k};
     const[a,b,d,e]=[mide(-1,0),mide(1,0),mide(0,-1),mide(0,1)];return[[V(p.x-a,.02,p.z),V(p.x+b,.02,p.z),a+b],[V(p.x,.02,p.z-d),V(p.x,.02,p.z+e),d+e]]}
 
   // ---- ajuste a esquinas y bordes rectos cercanos
   const pant=v=>{const q=v.clone().project(cam);return[(q.x+1)/2*W,(1-q.y)/2*H]};
-  function ajusta(h){const p=h.object.geometry.attributes.position.array,v=[h.face.a,h.face.b,h.face.c].map(i=>V().fromArray(p,3*i)),o=pant(h.point),R=c.movil?20:12,lej=q=>{const s=pant(q);return Math.hypot(s[0]-o[0],s[1]-o[1])};
+  // lej: lo lejos que cae cada punto de donde se apunta (en la pantalla, pixeles; con gafas, angulo). R: hasta donde se ajusta
+  const enPantalla=h=>{const o=pant(h.point);return ajusta(h,q=>{const s=pant(q);return Math.hypot(s[0]-o[0],s[1]-o[1])},c.movil?20:12)};
+  function ajusta(h,lej,R){const p=h.object.geometry.attributes.position.array,v=[h.face.a,h.face.b,h.face.c].map(i=>V().fromArray(p,3*i));
     let m=v.map(q=>[lej(q),q]).sort((a,b)=>a[0]-b[0])[0];if(m[0]<R)return m[1];m=[R,null];
     for(const[i,j]of[[0,1],[1,2],[2,0]]){const d=v[j].clone().sub(v[i]),l=d.length();if(l<.03||Math.max(Math.abs(d.x),Math.abs(d.y),Math.abs(d.z))/l<.9995)continue;const q=v[i].clone().addScaledVector(d,Math.max(0,Math.min(1,h.point.clone().sub(v[i]).dot(d)/l/l))),s=lej(q);if(s<m[0])m=[s,q]}return m[1]||h.point.clone()}
 
-  function toca(e){const L=golpes(e),h=L[0];if(!h){ayuda();limpia();return}
-    if(modo==='puntos'){const p=ajusta(h);if(!A||cosas?.l.length){A=p;cosas={l:[],p:[p]};di('Dos puntos','Ahora toca el segundo punto.')}
+  const toca=e=>resuelve(golpes(e),enPantalla,lanza);
+  // L: lo que atraviesa el rayo, de cerca a lejos
+  function resuelve(L,aj,lz){const h=L[0];if(!h){ayuda();limpia();return}
+    if(modo==='puntos'){const p=aj(h);if(!A||cosas?.l.length){A=p;cosas={l:[],p:[p]};di('Dos puntos','Ahora toca el segundo punto.')}
       else{const d=p.clone().sub(A),t=d.length(),q=Math.hypot(d.x,d.z);cosas={l:[{a:A,b:p,t:cm(t)+' cm',f:1}],p:[A,p]};di(cm(t)+' cm',q>.02&&Math.abs(d.y)>.02?`En horizontal ${cm(q)} cm, en vertical ${cm(Math.abs(d.y))} cm. Toca para medir otra vez.`:'Toca para medir otra vez.')}
       c.pinta();return}
     const i=rango(h.object,h.face.a),O=D.objetos[i];
@@ -57,7 +62,7 @@ export function iniciaMedidas(c){const{T,D,$,st,cam,gl,mallas,espejos}=c,cv=$('c
         for(let k=0;k<4;k++){const j=(k+1)%4;lin.push({a:s(k,b.y0),b:s(j,b.y0),g:k%2?'f':'l'});if(!plano)lin.push({a:s(k,b.y1),b:s(j,b.y1),g:k%2?'f':'l'},{a:s(k,b.y0),b:s(k,b.y1),g:'h'})}
         rotula(lin,{l:cm(b.l),f:cm(b.f),h:cm(al)});const[M,N]=[Math.max(b.l,b.f),Math.min(b.l,b.f)];
         di(O.n,`${cm(M)} × ${cm(N)} cm`+(plano?'':`, ${cm(al)} de alto`)+(b.sup>8&&cm(b.y1)-b.sup>4?`. Asiento a ${b.sup} cm.`:'.'));cosas={l:lin,p:[]};c.pinta();return}}
-    if(h.point.y<.03&&h.face.normal.y>.9){const l=hueco(h.point);cosas={l:l.map(([a,b,d])=>({a,b,t:cm(d)+' cm',f:1})),p:[V(h.point.x,.02,h.point.z)]};const v=l.map(x=>cm(x[2])).sort((a,b)=>a-b);di('Hueco libre',`${v[0]} cm en un sentido y ${v[1]} cm en el otro, pasando por ese punto.`);c.pinta();return}
+    if(h.point.y<.03&&h.face.normal.y>.9){const l=hueco(h.point,lz);cosas={l:l.map(([a,b,d])=>({a,b,t:cm(d)+' cm',f:1})),p:[V(h.point.x,.02,h.point.z)]};const v=l.map(x=>cm(x[2])).sort((a,b)=>a-b);di('Hueco libre',`${v[0]} cm en un sentido y ${v[1]} cm en el otro, pasando por ese punto.`);c.pinta();return}
     // los tiradores y adornos pequenos no cuentan: se mira lo que hay justo detras
     let K=null;for(const q of L){if(q.distance>h.distance+.14)break;const w=rango(q.object,q.face.a);if(w>=0&&!D.objetos[w].puerta)continue;const k=cara(q);if(k&&(!K||K.l*K.f<.02))K=k;if(K&&K.l*K.f>=.02)break}
     if(!K||K.l<.02||K.f<.02){limpia();di('Sin medida','Esa pieza no tiene una cara plana. Prueba con «Dos puntos».');return}
@@ -88,4 +93,6 @@ export function iniciaMedidas(c){const{T,D,$,st,cam,gl,mallas,espejos}=c,cv=$('c
   function pon(m){modo=m;for(const b of $('mmodo').children)b.setAttribute('aria-pressed',b.dataset.v===m);limpia();ayuda()}
   function activa(si){if(st.mide===si)return;st.mide=si;$('app').classList.toggle('mide',si);$('medir').setAttribute('aria-pressed',si);c.cierraCuento();pon('mueble');c.tam();c.dibuja()}
   $('medir').onclick=()=>activa(!st.mide);$('mfin').onclick=()=>activa(false);$('mmodo').onclick=e=>{const b=e.target.closest('button');if(b)pon(b.dataset.v)};
-  return{toca,tam,dibuja,activa,limpia:()=>{if(st.mide){limpia();ayuda()}},get cosas(){return cosas}}}
+  return{toca,tam,dibuja,activa,limpia:()=>{if(st.mide){limpia();ayuda()}},get cosas(){return cosas},
+    // lo que usa el modo VR: mismo calculo, pero las cotas y el texto los dibuja vr.js
+    vr:{resuelve,ajusta,pon,limpia,get cosas(){return cosas},get texto(){return texto},get modo(){return modo},get A(){return cosas?.l.length?null:A}}}}
