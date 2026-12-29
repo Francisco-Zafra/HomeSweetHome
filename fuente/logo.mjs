@@ -1,17 +1,15 @@
-// Logo de la casa: una habitacion abierta con el sol entrando por la ventana. Sale de aqui en todos los tamanos.
+// Logo de la casa: su planta, con el salon encendido. Sale de aqui en todos los tamanos (web/iconos).
 //   node fuente/logo.mjs
 import sharp from 'sharp';import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
-const S=path.join(path.dirname(fileURLToPath(import.meta.url)),'../web/iconos'),BUR='#7a2f3d',C=Math.cos(Math.PI/6);
-// s: tamano de la habitacion en un lienzo de 512. fino: con tablas, parteluz y canto de los muros
-function icono(s,fino=true){const i=(x,y,z)=>`${(256+(x-z)*C*s).toFixed(1)} ${(256+(x+z)*.5*s-y*s).toFixed(1)}`,p=(f,...l)=>`<path fill="${f}" d="M${l.map(q=>i(...q)).join('L')}Z"/>`,e=.075;
-  let o=p('#b9ccd7',[0,0,1],[0,1,1],[0,1,0],[0,0,0])+p('#dfe9ee',[0,0,0],[0,1,0],[1,1,0],[1,0,0]);
-  if(fino)o+=p('#fdfcfb',[0,1,1],[-e,1,1],[-e,1,-e],[1,1,-e],[1,1,0],[0,1,0]);
-  o+=p('#c79a66',[0,0,0],[1,0,0],[1,0,1],[0,0,1]);if(fino)for(const k of[.25,.5,.75])o+=p('#b78957',[k-.006,0,0],[k+.006,0,0],[k+.006,0,1],[k-.006,0,1]);
-  const luz=(x,z)=>[x,0,z+.02+x*.12],[a,b,y0,y1]=fino?[.80,.24,.36,.80]:[.82,.22,.34,.82];
-  for(const[u,v]of fino?[[a,.542],[.498,b]]:[[a,b]])o+=p('#fdfcfb',[0,y0,u],[0,y1,u],[0,y1,v],[0,y0,v])+p('#f8e3b4',luz(.24,u),luz(.24,v),luz(.76,v),luz(.76,u));
-  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="${BUR}" d="M0 0h512v512H0z"/>${o}${p(BUR,[.36,0,0],[.36,.70,0],[.72,.70,0],[.72,0,0])}</svg>\n`}
+const S=path.join(path.dirname(fileURLToPath(import.meta.url)),'../web/iconos'),BUR='#7a2f3d',CRE='#f6eddc',SOL='#f4c463';
+// metros del plano, como en casa.mjs: x hacia la terraza, z hacia el sur
+const FUERA=[[-.33,-.3],[11.05,-.3],[11.05,-1.65],[18.4,-1.65],[18.4,2.7],[16.43,2.7],[16.43,8.3],[7.4,8.3],[7.4,4.31],[-.33,4.31]],SALON=[[11.05,-1.65],[18.4,-1.65],[18.4,2.42],[11.79,2.42],[11.79,-.3],[11.05,-.3]];
+const TABIQUES=[[[3.41,-.3],[3.41,4.31]],[[3.41,1],[7.6,1],[7.6,4.31]],[[6.13,1],[6.13,4.31]],[[7.6,1.43],[10.71,1.43],[10.71,6.2]],[[11.05,-.3],[11.79,-.3],[11.79,3.5]],[[11.79,2.42],[16.43,2.42]],[[10.71,4.49],[11.79,4.49],[11.79,5.15],[16.43,5.15]],[[7.4,6.2],[12.1,6.2],[12.1,8.3]]];
+// k: pixeles por metro en un lienzo de 512. muro y tabique: grosor de las lineas; sin tabique solo queda la silueta y el salon
+function icono(k,muro,tabique,dz=3.05){const p=([x,z])=>`${(256+(x-9.03)*k).toFixed(1)} ${(256+(z-dz)*k).toFixed(1)}`,l=q=>'M'+q.map(p).join('L');
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="${BUR}" d="M0 0h512v512H0z"/><path fill="${SOL}" d="${l(SALON)}Z"/><g fill="none" stroke="${CRE}" stroke-linejoin="miter">${tabique?`<path stroke-width="${tabique}" d="${TABIQUES.map(l).join('')}"/>`:`<path stroke-width="${muro}" d="${l([[11.05,-.3],[11.79,-.3],[11.79,2.7],[18.4,2.7]])}"/>`}<path stroke-width="${muro}" d="${l(FUERA)}Z"/></g></svg>\n`}
 fs.mkdirSync(S,{recursive:true});
 // el recortable deja sitio para que Android le de la forma que quiera; el pequeno es el de la pestana
-const logo=icono(206),recorte=icono(186),mini=icono(238,false),png=(svg,n,f)=>sharp(Buffer.from(svg),{density:72*Math.max(1,n/512)}).resize(n,n).flatten({background:BUR}).removeAlpha().png({compressionLevel:9}).toFile(path.join(S,f));
+const logo=icono(23,17,8),recorte=icono(18.2,15,7.5,2.95),mini=icono(25,30,0),png=(svg,n,f)=>sharp(Buffer.from(svg),{density:72*Math.max(1,n/512)}).resize(n,n).flatten({background:BUR}).removeAlpha().png({compressionLevel:9}).toFile(path.join(S,f));
 fs.writeFileSync(path.join(S,'pestana.svg'),mini);fs.writeFileSync(path.join(S,'logo.svg'),logo);
 await Promise.all([png(mini,32,'pestana-32.png'),png(logo,180,'apple-180.png'),png(logo,192,'logo-192.png'),png(logo,512,'logo-512.png'),png(recorte,192,'recortable-192.png'),png(recorte,512,'recortable-512.png')]);
